@@ -20,7 +20,6 @@
 % Para exportar con notas del orador en pantalla secundaria:
 % \setbeameroption{show notes on second screen=right}
 
-\newcommand{\fuente}[1]{\par\vfill{\raggedright\scriptsize\color{gray}Fuente: #1\par}}
 \newcommand{\Yf}{\texttt{Y\_formal}}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
@@ -97,15 +96,14 @@
     \addlinespace
     Profiling (OCDE, Irlanda PEX, EE.\,UU. WPRS) & Registros administrativos & Puntaje de riesgo & Irlanda prioriza al 20\% de mayor riesgo \\
     \addlinespace
-    Sarmiento Barbieri et al. (2026) & Accidentes de tránsito, Ecuador & RF, H$^2$, PDP & 49\% de la predicción son interacciones \\
+    Sarmiento Barbieri et al. (2026) & Accidentes de tránsito, Ecuador & RF, H$^2$, PDP & Estrategia que seguimos para medir interacciones \\
     \bottomrule
   \end{tabularx}
 
   \vspace{8pt}
   \small
-  \alert{Nuestro aporte:} predecimos solo entre desocupados, con métricas para la asignación, y \textbf{medimos interacciones}, algo que ningún antecedente argentino hace.
-  \fuente{elaboración propia con base en Staudt y Heredia (2021), Alvarez (2025), OCDE (2019) y Sarmiento Barbieri et al. (2026).}
-  \note{Staudt y Heredia usan accuracy con corte en 0,5 y casi no detectan la clase chica, lo que justifica usar AUC. Alvarez incluye a quienes ya son formales, así que gran parte de lo que predice es persistencia; por eso su AUC es mucho más alto que el nuestro: es otro problema. De los sistemas de profiling tomamos el tamaño del grupo priorizado, 20 por ciento como en Irlanda. Del paper del profesor tomamos la estrategia de interpretación: H de Friedman y PDP.}
+  \alert{Nuestro aporte:} predecimos solo entre desocupados, con métricas para la asignación y pensadas para clases desbalanceadas, y \textbf{medimos interacciones}, algo que ningún antecedente argentino hace.
+  \note{Staudt y Heredia usan accuracy con corte en 0,5 y casi no detectan la clase chica: es justamente el problema del desbalance, que nosotros abordamos con la curva precision-recall. Alvarez incluye a quienes ya son formales, así que gran parte de lo que predice es persistencia y su tasa base es 43,5 por ciento: es otro problema y su AUC no es comparable con nuestras métricas. De los sistemas de profiling tomamos el tamaño del grupo priorizado, 20 por ciento como en Irlanda. Del paper de Sarmiento Barbieri y coautores tomamos solo el método de interpretación (H de Friedman y PDP); el tema es otro, así que no comparamos sus resultados con los nuestros.}
 \end{frame}
 
 % =====================================================================
@@ -129,7 +127,6 @@
   \raggedright\small
   \textbf{Rotación 2-2-2:} solo vuelven en $t{+}4$ quienes están en su entrevista 1 o 2; 11.137 no aparecen (4.799 por diseño).\\[4pt]
   \textbf{Una fila por persona:} si está desocupada en dos trimestres, se queda el primero.
-  \fuente{elaboración propia con base en microdatos de la EPH (INDEC), panel anual 2022T1-2025T2 (\texttt{panel\_anual\_v2.ipynb}).}
   \note{Cambiamos el diseño respecto del checkpoint: en vez de trimestres consecutivos, la oficina ve a la persona una sola vez, en t, y la buscamos un año después, en el mismo trimestre. Por la rotación 2-2-2 solo pueden volver los que están en su primera o segunda entrevista. Además de las variables individuales sumamos las del hogar: vivienda, habitabilidad, fuentes de ingreso y cuántos miembros tienen empleo formal. Quedan 5.461 personas y 133 predictores después de la limpieza.}
 \end{frame}
 
@@ -168,7 +165,6 @@
       {\scriptsize Azul: \Yf{} $=1$ (87,7\%). Rojo: \Yf{} $=0$ (12,3\%).}
     \end{column}
   \end{columns}
-  \fuente{elaboración propia con microdatos de la EPH (INDEC), panel anual 2022T1-2025T2. Destino en $t{+}4$.}
   \note{Casi 9 de cada 10 desocupados no tienen empleo formal un año después. Los destinos más frecuentes son la inactividad y el empleo asalariado informal; solo 9,7 por ciento llega a un empleo asalariado formal. Para patrones y cuentapropistas la EPH no pregunta el descuento jubilatorio, así que usamos la calificación de la ocupación como aproximación.}
 \end{frame}
 
@@ -194,39 +190,42 @@
   \begin{itemize}\setlength{\itemsep}{4pt}
     \item Simula el uso real: \textbf{entrenar con el pasado y predecir el futuro}.
     \item Hiperparámetros: validación cruzada de 5 folds \alert{agrupada por hogar}, solo dentro de train.
-    \item El test se mira una sola vez por modelo. Intervalos: \textit{bootstrap} de hogares (500 réplicas).
+    \item El test se mira una sola vez por modelo. Incertidumbre: \textit{bootstrap} de hogares (500 réplicas).
   \end{itemize}
-  \note{Train y test quedan más o menos 60/40: la proporción sale de cortar por fechas, no de un 70/30 aleatorio. Excluimos el período intermedio porque su Y se observa durante el test. La validación cruzada agrupa por hogar porque hay hogares con varios desocupados, por ejemplo hermanos, que comparten variables y destinos: si uno queda en entrenamiento y el otro en evaluación, el AUC se infla.}
+  \note{Train y test quedan más o menos 60/40: la proporción sale de cortar por fechas, no de un 70/30 aleatorio. Excluimos el período intermedio porque su Y se observa durante el test. La validación cruzada agrupa por hogar porque hay hogares con varios desocupados, por ejemplo hermanos, que comparten variables y destinos: si uno queda en entrenamiento y el otro en evaluación, la métrica de validación se infla.}
 \end{frame}
 
 % =====================================================================
 % 8. MÉTRICAS
 % =====================================================================
-\begin{frame}{Métricas}
+\begin{frame}{Métricas: clases desbalanceadas}
   \begin{columns}[T]
     \begin{column}{0.49\textwidth}
-      \textbf{Para elegir modelo: AUC}
+      \textbf{Para elegir modelo: PR-AUC de $Y=0$}
       \footnotesize
       \begin{itemize}\setlength{\itemsep}{3pt}
-        \item Probabilidad de que alguien que no se formaliza reciba más riesgo predicho que alguien que sí.
-        \item Evalúa todo el ranking. Azar: 0,5.
+        \item Área bajo la curva precision-recall, con \textbf{la clase rara como positiva}: los que se formalizan (11,3\%), es decir, quienes no necesitan a la agencia.
+        \item Con clases desbalanceadas, la curva ROC puede verse bien aunque el modelo falle en la clase rara; la curva PR no.
+        \item No depende de un corte. Azar: \alert{0,113}.
+        \item Se usa también en la validación cruzada.
       \end{itemize}
     \end{column}
     \begin{column}{0.49\textwidth}
-      \textbf{Para la oficina: \% de $Y=0$ en el top 20\%}
+      \textbf{Para la agencia: precisión en el top 20\%}
       \footnotesize
       \begin{itemize}\setlength{\itemsep}{3pt}
-        \item De los que la oficina priorizaría, cuántos se iban a formalizar igual: la ayuda ``desperdiciada''.
-        \item Azar: \alert{11,3\%}; cuanto más bajo, mejor.
-        \item 20\%: grupo de alto riesgo del profiling irlandés (PEX). 10\% y 30\% como sensibilidad.
+        \item De los que la agencia priorizaría, cuántos se iban a formalizar igual (1 $-$ precisión): la ayuda ``desperdiciada''. Azar: 11,3\%.
+        \item Con un $k$ fijo, precisión y recall ordenan igual a los modelos; la precisión se interpreta directo.
+        \item 20\%: grupo de alto riesgo del profiling irlandés (PEX).
+        \item Se apoya en 10 a 13 casos: sirve para comunicar, no para elegir.
       \end{itemize}
     \end{column}
   \end{columns}
 
-  \vspace{14pt}
+  \vspace{12pt}
   \small
-  \alert{No usamos accuracy:} decir ``nadie se formaliza'' ya acierta 88\%. Tampoco rebalanceamos clases: las dos métricas miden orden.
-  \note{Respecto del checkpoint cambiamos la métrica principal. Primero pensamos en el top 10 por ciento, pero el logit básico ya lo bajaba a 1,3 por ciento: la punta de más riesgo es fácil y todos los modelos quedan cerca de cero, así que no sirve para comparar. Por eso elegimos con el AUC y usamos el top 20 por ciento para hablarle a la oficina.}
+  \alert{No usamos accuracy:} decir ``nadie se formaliza'' ya acierta 88\%. Tampoco rebalanceamos clases: las métricas miden orden.
+  \note{Con 88 por ciento de un lado, la accuracy no sirve y la curva ROC es optimista: puede verse bien aunque el modelo identifique mal a la clase rara. Por eso elegimos con el área bajo la curva precision-recall, tomando como positiva a la clase rara, los que se formalizan: son quienes no necesitan a la agencia, y un buen modelo tiene que encontrarlos. El azar da la tasa de esa clase, 0,113. Para hablarle a la agencia usamos la precisión en el top 20 por ciento, expresada como su complemento. Con un k fijo, precisión y recall son proporcionales, así que ordenan a los modelos igual; elegimos la precisión porque se interpreta directo. Como se apoya en pocos casos, no la usamos para elegir modelo. No reportamos tests de significancia: el bootstrap lo usamos solo para mostrar la incertidumbre.}
 \end{frame}
 
 % =====================================================================
@@ -236,8 +235,8 @@
   \begin{columns}[T]
     \begin{column}{0.42\textwidth}
       \centering
-      {\Huge\color{blue!45!black}\textbf{0,675}}\\[2pt]
-      {\small AUC del logit básico}\\[16pt]
+      {\Huge\color{blue!45!black}\textbf{0,236}}\\[2pt]
+      {\small PR-AUC del logit básico\\ (azar: 0,113)}\\[16pt]
       {\Huge\color{rojo}\textbf{4,2\%}}\\[2pt]
       {\small de $Y=0$ en el top 20\%\\ (azar: 11,3\%)}
     \end{column}
@@ -254,7 +253,7 @@
       \alert{Es el piso que el ML tiene que superar.}
     \end{column}
   \end{columns}
-  \note{Este logit usa las variables que cualquiera elegiría. Los signos coinciden con Staudt y Heredia. Ya reduce a menos de la mitad la ayuda desperdiciada respecto del azar.}
+  \note{Este logit usa las variables que cualquiera elegiría. Los signos coinciden con Staudt y Heredia. Ya duplica la PR-AUC del azar y reduce a menos de la mitad la ayuda desperdiciada.}
 \end{frame}
 
 % =====================================================================
@@ -262,28 +261,48 @@
 % =====================================================================
 \begin{frame}{¿El ML mejora? Random forest y XGBoost}
   \centering\footnotesize
-  \begin{tabular}{@{}lccccc@{}}
+  \begin{tabular}{@{}lccc@{}}
     \toprule
-    & & & \multicolumn{3}{c}{\% de $Y=0$ en el top} \\
-    \cmidrule(lr){4-6}
-    Modelo & AUC test & AUC CV & 10\% & 20\% & 30\% \\
+    Modelo & PR-AUC test & PR-AUC CV & \% de $Y=0$ en el top 20\% \\
     \midrule
-    Constante & 0,500 & -- & 11,3 & 11,3 & 11,3 \\
-    Logit básico (5 variables) & 0,675 & -- & 1,3 & 4,2 & 5,8 \\
-    \rowcolor{resalte} Random forest (133 variables) & \alert{0,731} & 0,691 & 3,2 & 3,8 & 4,3 \\
-    XGBoost (133 variables) & 0,727 & 0,689 & 2,6 & 2,9 & 4,1 \\
+    Constante (azar) & 0,113 & -- & 11,3 \\
+    Logit básico (5 variables) & 0,236 & -- & 4,2 \\
+    \rowcolor{resalte} Random forest (133 variables) & \alert{0,271} & 0,280 & 3,8 \\
+    XGBoost (133 variables) & 0,262 & 0,283 & 3,5 \\
     \bottomrule
   \end{tabular}
 
   \vspace{10pt}
   \raggedright\small
   \begin{itemize}\setlength{\itemsep}{3pt}
-    \item Los árboles suben el AUC en \alert{$\sim$5,5 puntos}. RF y XGBoost empatan.
-    \item El top 10\% no distingue modelos: la punta de más riesgo es fácil.
-    \item Para XGBoost, la validación cruzada eligió \alert{profundidad 1}: árboles de un solo corte.
+    \item Los árboles suben la PR-AUC de 0,236 a \alert{0,27}: 2,4 veces el azar.
+    \item RF y XGBoost quedan muy cerca. Elegimos el RF para interpretar: mejor en test y es el modelo de la estrategia que seguimos.
+    \item Hiperparámetros elegidos por validación cruzada con la misma métrica (PR-AUC de $Y=0$).
   \end{itemize}
-  \fuente{elaboración propia. Test: $t$ = 2024T3-2025T2. Hiperparámetros por CV agrupada por hogar.}
-  \note{Random forest: max features raíz cuadrada, hoja mínima 20, 500 árboles. XGBoost: learning rate 0,1, profundidad 1, 100 árboles; ampliamos la grilla porque el óptimo estaba en el borde. El AUC de test es algo mayor que el de CV por ruido, ya que cada fold tiene unos 60 casos con Y igual a 0, y porque el período de test puede ser más fácil. Lo preocupante sería lo contrario.}
+  \note{Random forest: max features 0,3, hoja mínima 20, 500 árboles. XGBoost: learning rate 0,03, profundidad 2, 200 árboles. La CV de los dos da casi lo mismo, 0,280 y 0,283; en test el RF queda un poco arriba. Las diferencias entre ellos son menores que la incertidumbre.}
+\end{frame}
+
+% =====================================================================
+% 10b. CURVA PR
+% =====================================================================
+\begin{frame}{Curva precision-recall}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{figuras/fig_curva_pr.png}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \small
+      Clase positiva: \textbf{se formaliza}.
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item \textbf{Recall:} de los que se formalizan, qué parte identifica el modelo.
+        \item \textbf{Precisión:} de los que el modelo señala, qué parte realmente se formaliza.
+        \item Todos los modelos le ganan al azar (0,113) en toda la curva.
+        \item El logit básico queda abajo desde un recall de $\sim$0,15: ahí está la ganancia del ML.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \note{La PR-AUC es el área bajo estas curvas. En la zona de recall entre 0,2 y 0,4, los árboles tienen una precisión de 0,3 a 0,4, unas tres veces el azar. El logit combinado se pega a los árboles desde un recall de 0,3 y pierde al principio, con las personas más claramente formalizables. El extremo izquierdo es ruido: son las primeras pocas personas.}
 \end{frame}
 
 % =====================================================================
@@ -295,10 +314,10 @@
       \begin{tikzpicture}
         \begin{axis}[
             xbar, width=\textwidth, height=7.2cm,
-            xmin=0, xmax=14.5,
-            xlabel={\scriptsize Caída del AUC al permutar ($\times 1000$)},
+            xmin=0, xmax=35,
+            xlabel={\scriptsize Caída de la PR-AUC al permutar ($\times 1000$)},
             ytick={1,...,15},
-            yticklabels={Formales en el hogar,Tiempo buscando,Aglomerado,Envío de CV,Cielorraso,Ingresos otras ocupaciones,Aportes último empleo,Sexo,Obra social,Bolsas de empleo,Región,Combustible para cocinar,Nivel más alto cursado,Nivel educativo,Tamaño de la empresa},
+            yticklabels={Motivo de salida del último empleo,Bolsas de empleo,Tiempo desde el último trabajo,Garaje en la vivienda,Tamaño de empresa (aproximado),Tareas domésticas del hogar,Tiempo buscando,Decil de ingreso del hogar,Combustible para cocinar,Obra social,Sexo,Nivel educativo,Región,Nivel más alto cursado,Tamaño de la empresa},
             y tick label style={font=\tiny},
             x tick label style={font=\scriptsize},
             bar width=5pt, enlarge y limits=0.04,
@@ -306,8 +325,8 @@
             nodes near coords style={font=\tiny},
             axis x line*=bottom, axis y line*=left]
           \addplot[fill=blue!45!black, draw=none] coordinates {
-            (1.86,1) (1.90,2) (2.02,3) (2.16,4) (2.46,5) (2.56,6) (3.13,7) (3.50,8)
-            (3.77,9) (4.15,10) (5.32,11) (5.96,12) (6.14,13) (11.52,14) (12.40,15)};
+            (1.5,1) (2.2,2) (2.2,3) (2.2,4) (2.5,5) (2.6,6) (2.7,7) (3.5,8)
+            (4.3,9) (4.6,10) (7.2,11) (10.2,12) (11.0,13) (18.9,14) (30.3,15)};
         \end{axis}
       \end{tikzpicture}
     \end{column}
@@ -315,21 +334,20 @@
       \scriptsize
       \textbf{Por bloques}
       \begin{itemize}\setlength{\itemsep}{2pt}
-        \item \textbf{Último empleo:} empresa, obra social, aportes
-        \item \textbf{Educación:} nivel educativo y cursado
-        \item \textbf{Pobreza del hogar:} combustible, cielorraso
-        \item \textbf{Lugar:} región, aglomerado
-        \item \textbf{Búsqueda:} bolsas, CV, tiempo
-        \item \textbf{Sexo}
+        \item \textbf{Último empleo:} tamaño de la empresa, tiempo desde que terminó, motivo de salida
+        \item \textbf{Educación:} nivel cursado y nivel educativo
+        \item \textbf{Lugar:} región
+        \item \textbf{Hogar:} combustible, ingreso, vivienda
+        \item \textbf{Sexo y obra social}
+        \item \textbf{Búsqueda:} tiempo buscando, bolsas
       \end{itemize}
       \vspace{6pt}
       \small
-      \alert{Lo que más predice: el pasado laboral formal y la educación.}\\[4pt]
+      \alert{Lo que más predice: el último empleo formal, la educación y la región.}\\[4pt]
       \scriptsize Coincide con Alvarez (2025): el tamaño de empresa es la variable 1.
     \end{column}
   \end{columns}
-  \fuente{elaboración propia. Random forest; importancia por permutación sobre el test.}
-  \note{La importancia por permutación mide cuánto cae el AUC si desordenamos una variable. Las caídas son chicas, entre 0,002 y 0,012: ninguna variable domina sola, y las variables correlacionadas se reparten la importancia.}
+  \note{La importancia por permutación mide cuánto cae la PR-AUC si desordenamos una variable en el test. El tamaño de la empresa del último empleo domina: desordenarla baja la PR-AUC en 0,030. Le siguen el nivel educativo cursado y la región. Las variables correlacionadas se reparten la importancia, así que conviene leer por bloques.}
 \end{frame}
 
 % =====================================================================
@@ -341,11 +359,11 @@
 
   \vspace{6pt}
   \raggedright\scriptsize
-  \textbf{Nivel educativo} ($-$4,5 pp): baja al terminar la secundaria y sobre todo con superior completo.
-  \textbf{Tamaño de empresa} ($-$3,5 pp): cae entre 5 y 41-100 personas.
+  \textbf{Nivel educativo} ($-$6,8 pp): baja al terminar la secundaria y sobre todo con superior completo.
+  \textbf{Tamaño de empresa} ($-$7,6 pp): cae entre 5 y 41-100 personas.
   \textbf{Tiempo buscando:} casi plano.
-  \textbf{Decil de ingreso} ($-$2,5 pp): baja del decil 5 al 8.
-  \fuente{elaboración propia. PDP del random forest; eje vertical: riesgo predicho de no formalizarse; $-1$ = sin dato.}
+  \textbf{Decil de ingreso} ($-$3,0 pp): baja del decil 5 al 8.\\[2pt]
+  {\color{gray}Eje vertical: riesgo predicho de no formalizarse; $-1$ = sin dato.}
   \note{La importancia dice cuánto importa una variable; el PDP dice cómo afecta: fija la variable en cada valor y promedia la predicción. Antes de recodificar, los árboles leían los códigos de la EPH como números ordenados: sin instrucción, código 7, aparecía con el riesgo de un universitario, y no sabe, 99, como la empresa más grande. Lo corregimos y las métricas casi no cambiaron.}
 \end{frame}
 
@@ -357,34 +375,31 @@
     \begin{column}{0.55\textwidth}
       \centering
       \begin{tikzpicture}[x=0.06cm, font=\scriptsize]
-        \node[anchor=west] at (0,2.35) {\textbf{Este trabajo} (desocupados, EPH)};
-        \fill[blue!45!black] (0,1.3) rectangle (85,2.0);
-        \fill[rojo] (85,1.3) rectangle (100,2.0);
-        \node[white] at (42.5,1.65) {85\% efectos principales};
-        \node[white] at (92.5,1.65) {15\%};
-        \node[anchor=west] at (0,0.95) {\textbf{Paper de referencia} (accidentes, Ecuador)};
-        \fill[blue!45!black] (0,-0.1) rectangle (51,0.6);
-        \fill[rojo] (51,-0.1) rectangle (100,0.6);
-        \node[white] at (25.5,0.25) {51\% principales};
-        \node[white] at (75.5,0.25) {49\% interacciones};
+        \node[anchor=west] at (0,1.0) {\textbf{Variabilidad de la predicción del RF}};
+        \fill[blue!45!black] (0,-0.1) rectangle (80,0.6);
+        \fill[rojo] (80,-0.1) rectangle (100,0.6);
+        \node[white] at (40,0.25) {80\% efectos principales};
+        \node[white] at (90,0.25) {20\%};
       \end{tikzpicture}
 
       \vspace{10pt}
-      \includegraphics[height=0.42\textheight]{figuras/fig_h2_pares.png}
+      \includegraphics[height=0.5\textheight]{figuras/fig_h2_pares.png}
     \end{column}
     \begin{column}{0.42\textwidth}
       \small
-      \textbf{Evidencia indirecta:} XGBoost de profundidad 1, que no puede usar interacciones, predice igual que el RF (CV 0,689 vs. 0,691).
+      \textbf{Evidencia directa:} el \alert{80\%} de la predicción del RF viene de efectos de una variable a la vez.
 
       \vspace{8pt}
-      \textbf{Evidencia directa:} solo \alert{15\%} de la predicción del RF viene de interacciones, y ningún par se destaca: el máximo es obra social $\times$ sexo, con H$^2$ = 0,007 (uno ``chico pero visible'' sería 0,05).
+      \textbf{Un par se destaca:} nivel cursado $\times$ región, con H$^2$ = 0,068. El resto, por debajo de 0,03.
 
       \vspace{8pt}
-      \alert{Los factores actúan casi siempre por separado.}
+      \textbf{Evidencia indirecta:} en CV, XGBoost con profundidad 1 (sin interacciones) empata con profundidad 2 (PR-AUC 0,281 vs. 0,283).
+
+      \vspace{8pt}
+      \alert{Los factores actúan mayormente por separado, con una interacción moderada entre educación y región.}
     \end{column}
   \end{columns}
-  \fuente{elaboración propia; Friedman y Popescu (2008); Sarmiento Barbieri et al. (2026).}
-  \note{Este es nuestro aporte. Siguiendo el paper del profesor, medimos interacciones con el H de Friedman sobre el random forest. En accidentes de tránsito las interacciones eran la mitad de la predicción; en la formalización de desocupados son solo el 15 por ciento, repartido en muchos pares chicos. Ningún antecedente argentino mide esto. Que los efectos sean aditivos habilita una herramienta simple: un logit con efectos principales.}
+  \note{Medimos interacciones con el H de Friedman sobre el random forest, siguiendo la estrategia de Sarmiento Barbieri y coautores. El 80 por ciento de la variabilidad de la predicción se explica con efectos de una variable a la vez. Un solo par se destaca, nivel cursado por región, con 0,068; el siguiente es tamaño de empresa por nivel educativo, con 0,025. La evidencia indirecta va en la misma línea: un XGBoost de profundidad 1, que no puede usar interacciones, rinde igual en validación que uno de profundidad 2. Ningún antecedente argentino mide esto.}
 \end{frame}
 
 % =====================================================================
@@ -400,13 +415,13 @@
       PDP de dos variables: el riesgo según el nivel educativo, para cada región.
       \begin{itemize}\setlength{\itemsep}{4pt}
         \item GBA tiene menos riesgo en todos los niveles.
-        \item Las curvas son \alert{casi paralelas}: la educación baja el riesgo igual en todas las regiones.
-        \item Curvas paralelas = efectos que se suman, sin interacción.
+        \item Las regiones del interior son casi paralelas entre sí.
+        \item En GBA, terminar estudios \alert{baja más el riesgo}: la brecha se abre con secundaria y superior completos.
       \end{itemize}
     \end{column}
   \end{columns}
-  \fuente{elaboración propia. PDP de dos variables del random forest; nivel educativo en códigos EPH (0 = sin instrucción, 6 = superior completo).}
-  \note{Así se ve la falta de interacción. Si la educación ayudara más en una región que en otra, las curvas se cruzarían o se separarían; en cambio, se desplazan en paralelo. En GBA la brecha se abre un poco en superior completo, pero el H2 de este par es solo 0,004.}
+  {\scriptsize\color{gray}Nivel educativo en códigos EPH (0 = sin instrucción, 6 = superior completo).\par}
+  \note{Así se ve la interacción que marca el H2. En las regiones del interior las curvas se mueven en paralelo: la educación baja el riesgo más o menos lo mismo. En GBA la caída es más fuerte: con superior completo el riesgo baja a 0,79, contra 0,83 en el resto. Es una interacción moderada; el resto del modelo es mayormente aditivo.}
 \end{frame}
 
 % =====================================================================
@@ -436,59 +451,60 @@
       \centering\footnotesize
       \begin{tabular}{@{}lccc@{}}
         \toprule
-        Modelo & Variables & AUC & Top 20\% \\
+        Modelo & Variables & PR-AUC & Top 20\% \\
         \midrule
-        Logit básico & 5 & 0,675 & 4,2\% \\
-        Logit final & 10 & 0,718 & 4,5\% \\
-        \rowcolor{resalte} Logit combinado & 12 & \alert{0,723} & 3,2\% \\
-        Elastic net & 12 & 0,723 & 3,2\% \\
-        Random forest & 133 & 0,731 & 3,8\% \\
+        Logit básico & 5 & 0,236 & 4,2\% \\
+        Logit final & 10 & 0,251 & 4,5\% \\
+        \rowcolor{resalte} Logit combinado & 12 & \alert{0,256} & 3,2\% \\
+        Elastic net & 12 & 0,256 & 3,2\% \\
+        Random forest & 133 & 0,271 & 3,8\% \\
         \bottomrule
       \end{tabular}
 
       \vspace{10pt}
       \raggedright\small
-      Recupera \alert{$\sim$86\% de la ganancia del RF} con 12 preguntas.\\[4pt]
+      Recupera \alert{más de la mitad de la ganancia del RF} con 12 preguntas, y tiene el top 20\% más bajo.\\[4pt]
       El elastic net no cambia nada: no hay sobreajuste, y nos quedamos con el logit, que tiene coeficientes legibles.
     \end{column}
   \end{columns}
-  \note{Tomamos las variables más importantes del random forest y las convertimos en preguntas simples. El logit final usa 10; el combinado suma edad y tiempo buscando del logit básico. El elastic net reduce el peso del tiempo de búsqueda, coherente con su PDP plano.}
+  \note{Tomamos las variables más importantes del random forest y las convertimos en preguntas simples. El logit final usa 10; el combinado suma edad y tiempo buscando del logit básico. Con PR-AUC, el combinado recupera el 57 por ciento de la ganancia del RF sobre el logit básico: 0,256 contra 0,236 y 0,271. Las preguntas centrales del formulario (empresa, educación, región, sexo, obra social, condiciones del hogar) son también las principales de la importancia por permutación.}
 \end{frame}
 
 % =====================================================================
 % 15. BOOTSTRAP
 % =====================================================================
-\begin{frame}{¿Las diferencias son reales? Bootstrap por hogares}
+\begin{frame}{Incertidumbre: bootstrap por hogares}
   \begin{columns}[T]
     \begin{column}{0.58\textwidth}
       \centering\scriptsize
       \begin{tabular}{@{}lcc@{}}
         \toprule
-        Modelo & AUC [IC 95\%] & Top 20\% [IC 95\%] \\
+        Modelo & PR-AUC [IC 95\%] & Top 20\% [IC 95\%] \\
         \midrule
-        Logit básico & 0,675 [0,635; 0,716] & 4,2\% [1,6; 6,4] \\
-        Random forest & 0,731 [0,691; 0,766] & 3,8\% [1,6; 6,1] \\
-        XGBoost & 0,728 [0,691; 0,765] & 2,9\% [1,3; 4,8] \\
-        Logit final & 0,718 [0,679; 0,755] & 4,5\% [2,6; 6,8] \\
-        \rowcolor{resalte} Logit combinado & 0,723 [0,685; 0,759] & 3,2\% [1,6; 4,9] \\
-        Elastic net & 0,723 [0,685; 0,759] & 3,2\% [1,6; 5,2] \\
+        Logit básico & 0,236 [0,181; 0,294] & 4,2\% [1,6; 6,4] \\
+        Random forest & 0,271 [0,217; 0,335] & 3,8\% [1,6; 5,9] \\
+        XGBoost & 0,264 [0,214; 0,330] & 3,5\% [1,6; 5,8] \\
+        Logit final & 0,251 [0,201; 0,313] & 4,5\% [2,6; 6,8] \\
+        \rowcolor{resalte} Logit combinado & 0,256 [0,203; 0,316] & 3,2\% [1,6; 4,9] \\
+        Elastic net & 0,256 [0,205; 0,319] & 3,2\% [1,6; 5,2] \\
         \bottomrule
       \end{tabular}
     \end{column}
     \begin{column}{0.40\textwidth}
       \small
       \textbf{RF $-$ logit básico}\\
-      $+0{,}056$ [$+0{,}018$; $+0{,}091$]\\
-      \alert{No incluye 0: el ML mejora.}
+      $+0{,}037$ [$-0{,}006$; $+0{,}081$]\\
+      \alert{El ML mejora, con incertidumbre amplia.}
 
       \vspace{10pt}
       \textbf{RF $-$ logit combinado}\\
-      $+0{,}008$ [$-0{,}017$; $+0{,}033$]\\
-      \alert{Incluye 0: el formulario no es peor.}
+      $+0{,}014$ [$-0{,}024$; $+0{,}052$]\\
+      \alert{El formulario queda cerca del RF.}
     \end{column}
   \end{columns}
-  \fuente{elaboración propia. 500 remuestras de hogares del test; diferencias apareadas.}
-  \note{Remuestreamos hogares, no personas, para respetar la correlación dentro del hogar. Las diferencias son apareadas: el mismo remuestreo para los dos modelos. En el top 20 por ciento todos los modelos están muy por debajo del azar y sus intervalos se superponen.}
+  \vspace{6pt}
+  {\scriptsize\color{gray}500 remuestras de hogares del test; diferencias apareadas.\par}
+  \note{Remuestreamos hogares, no personas, para respetar la correlación dentro del hogar. Las diferencias son apareadas: el mismo remuestreo para los dos modelos. No hacemos tests de hipótesis: los intervalos muestran cuánta incertidumbre hay con 176 casos de Y igual a 0 en test. La mejora del RF sobre el logit básico es casi toda positiva; la distancia entre el RF y el formulario es chica comparada con la incertidumbre.}
 \end{frame}
 
 % =====================================================================
@@ -496,54 +512,58 @@
 % =====================================================================
 \begin{frame}{Conclusiones}
   \begin{enumerate}\setlength{\itemsep}{8pt}
-    \item El ML \textbf{mejora significativamente} a un logit de sentido común (AUC 0,731 vs. 0,675).
-    \item Lo que más predice es el \textbf{pasado laboral formal y la educación}.
-    \item Casi todo lo que aprende son \textbf{efectos por separado}: 85\% frente a 51\% en el paper de referencia.
-    \item Por eso, un \textbf{formulario de 12 preguntas} ordena tan bien como el random forest con 133 variables.
+    \item El ML \textbf{mejora} a un logit de sentido común (PR-AUC 0,271 vs. 0,236; azar 0,113), con incertidumbre amplia.
+    \item Lo que más predice es el \textbf{último empleo formal, la educación y la región}.
+    \item Lo que aprende son mayormente \textbf{efectos por separado} (80\%), con una interacción moderada entre educación y región.
+    \item Un \textbf{formulario de 12 preguntas} recupera más de la mitad de la ganancia del random forest con 133 variables.
   \end{enumerate}
   \vspace{10pt}
   \begin{center}
     \alert{Con 12 preguntas, de cada 100 personas priorizadas solo $\sim$3 se iban a formalizar igual (al azar: 11).}
   \end{center}
-  \note{El machine learning sirvió para descubrir qué preguntar y para mostrar que no hacen falta interacciones. La herramienta final es simple y aplicable con lo que la persona declara al inscribirse.}
+  \note{El machine learning sirvió para descubrir qué preguntar y para mostrar que las interacciones son minoritarias. La herramienta final es simple y aplicable con lo que la persona declara al inscribirse.}
 \end{frame}
 
 % =====================================================================
-% 17. LIMITACIONES
+% 17. ROBUSTEZ
 % =====================================================================
 \begin{frame}{Robustez: entrenar desde 2016}
   \centering\footnotesize
   \begin{tabular}{@{}lcccc@{}}
     \toprule
-    & & \multicolumn{3}{c}{AUC en el mismo test} \\
+    & & \multicolumn{3}{c}{PR-AUC en el mismo test} \\
     \cmidrule(lr){3-5}
     Train & Personas ($Y=0$) & Logit básico & Random forest & Logit combinado \\
     \midrule
-    Post pandemia (2022T1-2023T2) & 2.319 (296) & 0,676 & 0,732 & 0,723 \\
-    Desde 2016, sin pandemia & 8.487 (1.060) & 0,691 & 0,730 & 0,731 \\
-    Desde 2016, con pandemia & 14.338 (1.706) & 0,692 & 0,731 & 0,733 \\
+    Post pandemia (2022T1-2023T2) & 2.319 (296) & 0,235 & 0,269 & 0,256 \\
+    Desde 2016, sin pandemia & 8.487 (1.060) & 0,243 & 0,295 & 0,267 \\
+    Desde 2016, con pandemia & 14.338 (1.706) & 0,237 & 0,288 & 0,270 \\
     \bottomrule
   \end{tabular}
 
   \vspace{10pt}
   \raggedright\small
   \begin{itemize}\setlength{\itemsep}{3pt}
-    \item Con 3 a 6 veces más casos, \alert{el AUC en test no cambia} (RF: $-$0,003 [$-$0,020; $+$0,016]).
-    \item Las conclusiones se mantienen: RF $-$ básico $= +0{,}039$ [$+$0,010; $+$0,066]; RF $-$ combinado $= -0{,}001$ [$-$0,023; $+$0,021].
-    \item El techo está en la información de la EPH, no en la cantidad de datos.
+    \item Con 3 a 6 veces más casos, el RF mejora algo (+0,026 [$-$0,005; $+$0,057]); los logits casi no cambian.
+    \item El orden se mantiene: RF $-$ básico $= +0{,}052$ [$+$0,006; $+$0,101]; RF $-$ combinado $= +0{,}028$ [$-$0,007; $+$0,062].
+    \item Más datos ayudan al modelo flexible, pero no cambian las conclusiones.
   \end{itemize}
-  \fuente{elaboración propia. Panel desde 2016: 17.434 personas. ``Sin pandemia'': excluye $t$ o $t{+}4$ en 2020-2021. Intervalos: bootstrap por hogar.}
-  \note{Como robustez, armamos el panel desde 2016 y entrenamos con todo el período hasta 2023T2, evaluando en el mismo test. Con tres a seis veces más casos, el AUC no cambia. Las diferencias entre modelos se mantienen: el ML le gana al logit básico y el formulario empata con el random forest. Quedarse con el período post pandemia, como sugirió el profesor, no le cuesta nada al trabajo.}
+  \vspace{4pt}
+  {\scriptsize\color{gray}Panel desde 2016: 17.434 personas. ``Sin pandemia'': excluye $t$ o $t{+}4$ en 2020-2021. Intervalos: bootstrap por hogar.\par}
+  \note{Como robustez, armamos el panel desde 2016 y entrenamos con todo el período hasta 2023T2, evaluando en el mismo test. Con más casos el random forest sube un poco la PR-AUC; los logits, que tienen pocos parámetros, casi no cambian. El orden entre modelos se mantiene: el ML le gana al logit básico y el formulario queda entre los dos.}
 \end{frame}
 
+% =====================================================================
+% 18. LIMITACIONES
+% =====================================================================
 \begin{frame}{Limitaciones y trabajo futuro}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
       \textbf{Limitaciones}
       \small
       \begin{itemize}\setlength{\itemsep}{4pt}
-        \item AUC $\sim$0,72: la EPH no mide redes, motivación ni la historia laboral completa.
-        \item Pocos eventos en la punta: el top 20\% del test tiene 10 a 13 casos con $Y=0$.
+        \item PR-AUC $\sim$0,27: 2,4 veces el azar, pero la EPH no mide redes, motivación ni la historia laboral completa.
+        \item Pocos eventos: 176 casos con $Y=0$ en test, de ahí los intervalos amplios.
         \item Asociaciones, no causas.
       \end{itemize}
     \end{column}
@@ -551,7 +571,8 @@
       \textbf{Trabajo futuro}
       \small
       \begin{itemize}\setlength{\itemsep}{4pt}
-        \item Actividad económica (EMAE) para calibrar en el tiempo, con el panel desde 2016.
+        \item Entrenar con el panel desde 2016, que mejora al RF.
+        \item Actividad económica (EMAE) para calibrar en el tiempo.
         \item Tabla de riesgo por quintiles para la oficina.
       \end{itemize}
     \end{column}
@@ -573,9 +594,11 @@
     \addlinespace
     Recodificación & Sin instrucción $\rightarrow$ 0; ``no sabe'' y ``sin dato'' (9, 99, 12) $\rightarrow$ faltante. Los árboles leían los códigos como números ordenados. \\
     \addlinespace
+    Métrica & PR-AUC con la clase rara ($Y=0$) como positiva: en la validación cruzada, en test y en la importancia por permutación. \\
+    \addlinespace
     Secuencia de entrenamiento & (1) CV en train elige hiperparámetros; (2) se reentrena con todo train; (3) el test solo predice. \\
     \addlinespace
-    Hiperparámetros & RF: hoja mínima 20, max features $\sqrt{p}$, 500 árboles. XGBoost: lr 0,1, profundidad 1, 100 árboles. Elastic net: grilla de $C$ y \texttt{l1\_ratio}. \\
+    Hiperparámetros & RF: hoja mínima 20, max features 0,3, 500 árboles. XGBoost: lr 0,03, profundidad 2, 200 árboles. Elastic net: $C = 0{,}1$, \texttt{l1\_ratio} $= 0{,}2$. \\
     \addlinespace
     Variables del hogar & Ocupados y formales en el hogar, jefe formal: calculados con la base de $t$, sin filtración. \\
     \bottomrule
