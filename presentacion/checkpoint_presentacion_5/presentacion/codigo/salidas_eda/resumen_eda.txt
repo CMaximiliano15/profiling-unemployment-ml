@@ -1,0 +1,18 @@
+Transiciones: 56494
+Personas: 52766
+Columnas del panel: 262
+Períodos t distintos: 85 (2003T3 a 2026T1)
+Tasa Y_desempleo sin ponderar: 0.6117
+Tasa Y_desempleo ponderada: 0.6116
+Tasa Y (sin empleo formal) sin ponderar: 0.9420
+Filas por persona: {1: 49038, 2: 3728}
+Filas de personas con 2 transiciones: 7456 (0.1320)
+Transiciones con pandemia = 1: 5248 (0.0929)
+
+Columnas administrativas/identificadores: 9
+Columnas medidas en t+1 o variables objetivo (fuga si se usan como X): 9 -> ['periodo_t1', 'destino_t1', 'ESTADO_t1', 'CAT_OCUP_t1', 'PP07H_t1', 'CH04_t1', 'CH06_t1', 'Y', 'Y_desempleo']
+Columnas constantes en la muestra de desocupados: 107
+Columnas candidatas a predictor: 137
+  de ellas con más de 50% de faltantes: 49
+  de ellas ausentes en al menos un año: 50
+Muestra sin inactivos en t+1: 39494; tasa Y_desempleo (= sigue desocupado): 0.4446

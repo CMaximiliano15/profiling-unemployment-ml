@@ -1,0 +1,10 @@
+# Datos del INDEC (pesados, se descargan de la web del INDEC)
+bases/
+# Resultados: se regeneran corriendo los notebooks
+output/
+# Comprimidos y temporales
+*.zip
+.ipynb_checkpoints/
+__pycache__/
+# Papers de terceros (no redistribuir)
+info_ad/drive-download-*/

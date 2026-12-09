@@ -1,0 +1,6 @@
+regla,m_pct,precision,recall,lift
+18-24 con hasta secundario incompleto,0.148441,0.622228,0.150988,1.017163
+45 y más con hasta secundario incompleto,0.108454,0.531582,0.094245,0.868983
+Edad 18-24 (todas),0.371862,0.673743,0.409560,1.101376
+Hasta secundario incompleto (todas las edades),0.433958,0.560206,0.397407,0.915775
+Aleatorio (cualquier m%),,0.611729,,1.000000

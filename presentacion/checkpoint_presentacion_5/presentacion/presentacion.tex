@@ -1,0 +1,352 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{babel}
+\babelprovide[import, main]{spanish}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx,booktabs,amsmath,xcolor,listings,array,tabularx}
+\usepackage{pgfplots}\pgfplotsset{compat=1.18}
+\usepackage{tikz}\usetikzlibrary{arrows.meta,positioning}
+\usepackage{appendixnumberbeamer}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamertemplate{itemize items}[square]
+\setbeamercolor{alerted text}{fg=blue!60!black}
+\setbeamercolor{frametitle}{fg=blue!45!black}
+\setbeamercolor{structure}{fg=blue!45!black}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+% Para exportar con notas del orador en pantalla secundaria:
+% \setbeameroption{show notes on second screen=right}
+
+\newcommand{\fuente}[1]{\par\vfill{\raggedright\scriptsize\color{gray}Fuente: #1\par}}
+\newcommand{\Yd}{\texttt{Y\_desempleo}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\lstset{language=Python, basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!60!black}, commentstyle=\color{gray},
+  stringstyle=\color{orange!70!black},
+  showstringspaces=false, breaklines=true, columns=fullflexible,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1}
+
+\title{Profiling estadístico de desocupados en Argentina}
+\subtitle{¿Se puede anticipar quién seguirá sin empleo con la información de un formulario de inscripción?}
+\author{Damián Silva, Maximiliano Cardich y Lautaro Calcagno}
+\institute{Machine Learning - Maestría en Economía, Universidad Nacional de La Plata}
+\date{Presentación de avances (\textit{checkpoint}) - noviembre de 2026}
+
+\begin{document}
+
+% =====================================================================
+% 1. PORTADA
+% =====================================================================
+\begin{frame}
+  \titlepage
+  \note{Se presentan los avances del proyecto final: la pregunta y su relevancia para una oficina de empleo, los antecedentes, la base de datos ya construida, los primeros resultados exploratorios y el plan para el análisis de machine learning, con las decisiones que se someten a discusión.}
+\end{frame}
+
+% =====================================================================
+% 2. CONTEXTO
+% =====================================================================
+\begin{frame}{Contexto y motivación}
+  \begin{itemize}\setlength{\itemsep}{6pt}
+    \item Recursos limitados (orientadores, cursos, intermediación) para muchos inscriptos.
+    \item Atender por orden de llegada desperdicia recursos en quienes consiguen trabajo por su cuenta.
+    \item \textbf{Profiling estadístico} (OCDE): un modelo estima el riesgo de cada inscripto y dirige los servicios intensivos a quienes tienen más riesgo de desempleo de larga duración.
+    \item En Argentina, muchos desocupados vienen de la informalidad: sin historia laboral registrada.
+  \end{itemize}
+  \vspace{8pt}
+  \begin{center}
+    \alert{La pregunta no es si se puede predecir con mucha información, sino si alcanza con poca.}
+  \end{center}
+  \note{Se parte de un problema de asignación. Los servicios públicos de empleo tienen recursos limitados (orientadores, cursos, intermediación) para muchos inscriptos: algunos consiguen trabajo por su cuenta en pocas semanas y otros pasan largos períodos sin empleo o solo acceden a trabajos informales. Asignar por orden de llegada desperdicia recursos en quienes no los necesitan. En varios países de la OCDE se usa profiling estadístico: un modelo estima el riesgo de cada inscripto y los servicios más costosos e intensivos se dirigen a quienes tienen más riesgo de volverse desempleados de larga duración. Esos modelos se apoyan en registros administrativos, que en Argentina no existen para gran parte de los desocupados: muchos vienen de la informalidad y nunca tuvieron un empleo registrado ni cobraron seguro de desempleo. La oficina solo cuenta con lo que la persona declara al inscribirse. De allí la pregunta relevante para el país: no si se puede predecir con mucha información, sino si alcanza con poca.}
+\end{frame}
+
+% =====================================================================
+% 3. PREGUNTAS
+% =====================================================================
+\begin{frame}{Preguntas de investigación}
+  \small
+  \textbf{Pregunta general.} Para una oficina de empleo, frente a atender por orden de llegada o por edad y educación, ¿cuánto mejora la identificación de quienes seguirán sin empleo \alert{priorizar con un modelo de ML}? ¿Cuánto de esa mejora se logra \alert{solo con lo declarado al inscribirse}?
+
+  \vspace{8pt}
+  \textbf{Preguntas específicas}
+  \begin{enumerate}\setlength{\itemsep}{3pt}
+    \item ¿Cuánto mejora el ML la focalización respecto de reglas simples (edad, nivel educativo)?
+    \item ¿Cuánta capacidad predictiva se pierde al pasar de la EPH completa a un formulario corto?
+    \item ¿Qué tan diferentes son los errores para mujeres, jóvenes y regiones?
+  \end{enumerate}
+
+  \vspace{6pt}
+  \textbf{Uso:} puntaje de riesgo para ordenar inscriptos; los coeficientes no se interpretan causalmente.
+  \note{La pregunta general adopta la perspectiva de una oficina o programa de empleo: frente a atender por orden de llegada o según edad y educación, cuánto mejora la identificación de quienes seguirán sin empleo si se prioriza con un modelo de machine learning, y cuánto de esa mejora se conserva con solo lo declarado al inscribirse. Se desprenden tres preguntas específicas: la ganancia frente a las reglas simples que se usan hoy, la pérdida de capacidad predictiva del formulario corto respecto de la EPH completa y la heterogeneidad de los errores entre mujeres, jóvenes y regiones. La Guía formula la pregunta en términos de empleo formal; en esta etapa la variable principal es Y desempleo, y el empleo formal se conserva como definición alternativa. El producto es un puntaje de riesgo para ordenar a los inscriptos; los coeficientes no se interpretan causalmente.}
+\end{frame}
+
+% =====================================================================
+% 4. LITERATURA
+% =====================================================================
+\begin{frame}{Revisión de la literatura}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{@{}P{2.6cm}P{3.6cm}P{2.3cm}L@{}}
+    \toprule
+    \textbf{Trabajo} & \textbf{Datos y objetivo} & \textbf{Métodos} & \textbf{Resultado} \\
+    \midrule
+    Mueller y Spinnewijn (2025) & Registros administrativos, Suecia & Profiling & Poder predictivo se más que duplica frente a solo sociodemográficas; mayor ganancia: historia laboral previa \\
+    \addlinespace
+    Staudt y Heredia (2021) & EPH 2003-2019; desempleo $\rightarrow$ empleo & Logit, ridge, lasso & Aciertos fuera de muestra 65\%-71\%; ridge y lasso mejoran levemente la no transición \\
+    \addlinespace
+    Staudt (2022) & EPH; salida de la fuerza laboral & ML & Busca el modelo de menor error \\
+    \addlinespace
+    Alvarez (2025) & EPH 2016-2024; empleo formal al año siguiente & 7 modelos & XGBoost: exactitud 84,8\%, AUC 91,6\% (logit: AUC 88,0\%) \\
+    \bottomrule
+  \end{tabularx}
+
+  \vspace{8pt}
+  \small
+  \alert{Vacío:} no evalúan el modelo como herramienta de asignación, no distinguen empleo formal e informal ni restringen la información a la disponible en la práctica.
+  \fuente{elaboración propia con base en Staudt y Heredia (2021), Alvarez (2025) y Guía TP.}
+  \note{Se resumen los antecedentes. Con registros administrativos de Suecia, Mueller y Spinnewijn muestran que el poder predictivo se más que duplica respecto de usar solo variables sociodemográficas, y que la mayor ganancia proviene de la historia laboral previa, información que falta para gran parte de los desocupados argentinos. Con la EPH, Staudt y Heredia predicen la transición del desempleo al empleo entre 2003 y 2019 con logit, ridge y lasso: los aciertos fuera de muestra se ubican entre 65 y 71 por ciento, y ridge y lasso mejoran levemente la predicción de las no transiciones. Con un punto de corte de 0,5 el logit clasifica a casi todos como transición, lo que anticipa la necesidad de métricas distintas de la exactitud. Staudt, en 2022, predice la salida de la fuerza laboral. Alvarez predice el empleo formal al año siguiente con siete modelos; XGBoost alcanza una exactitud de 84,8 por ciento y un AUC de 91,6, frente a 88,0 del logit. Su muestra incluye a toda la población que permanece en el panel, y la variable más importante es el tamaño de la empresa. Según la Guía, estos trabajos buscan el modelo de menor error, pero no lo evalúan como herramienta de asignación, no distinguen empleo formal e informal ni restringen la información a la disponible en la práctica.}
+\end{frame}
+
+% =====================================================================
+% 5. DATOS
+% =====================================================================
+\begin{frame}{Base de datos: panel de transiciones de la EPH}
+  \centering
+  \begin{tikzpicture}[
+      caja/.style={draw=blue!45!black, fill=blue!5, rounded corners=2pt,
+                   text width=2.75cm, minimum height=2.2cm, align=center, font=\scriptsize},
+      fin/.style={caja, fill=blue!15, draw=blue!60!black},
+      flecha/.style={-{Stealth[length=2.5mm]}, thick, blue!45!black}]
+    \node[caja] (a) {\textbf{88 bases individuales trimestrales}\\[2pt] EPH (INDEC)\\ año y trimestre leídos de ANO4 y TRIMESTRE};
+    \node[caja, right=0.4cm of a] (b) {\textbf{Pares consecutivos} $(t, t{+}1)$\\[2pt] \textit{inner join} por CODUSU + NRO\_HOGAR + COMPONENTE};
+    \node[caja, right=0.4cm of b] (c) {\textbf{Filtros}\\[2pt] desocupados de 18-64 en $t$; mismo sexo y edad consistente; sin entrevista en $t{+}1$: fuera};
+    \node[fin, right=0.4cm of c] (d) {\textbf{Panel}\\[2pt] \alert{56.494} transiciones\\ 52.766 personas\\ 85 trimestres de partida: 2003T3-2026T1};
+    \draw[flecha] (a) -- (b); \draw[flecha] (b) -- (c); \draw[flecha] (c) -- (d);
+  \end{tikzpicture}
+
+  \vspace{12pt}
+  \raggedright\small
+  \textbf{Rotación 2-2-2:} $\approx$50\% de la muestra se repite entre $t$ y $t{+}1$; cada persona aporta \alert{como máximo dos transiciones} (entrevistas 1$\rightarrow$2 y 3$\rightarrow$4).\\[4pt]
+  \textbf{Predictores:} todas las variables de $t$ (sufijo \texttt{\_t}).
+  \fuente{elaboración propia con base en microdatos de la EPH (INDEC), panel de transiciones 2003T3-2026T1 (\texttt{armar\_panel\_eph\_v2.ipynb}).}
+  \note{La fuente son los microdatos individuales trimestrales de la Encuesta Permanente de Hogares. El panel aprovecha el esquema de rotación 2-2-2: un hogar responde dos trimestres seguidos, sale dos y vuelve a responder otros dos. Por eso, entre dos trimestres consecutivos se repite alrededor del 50 por ciento de la muestra, y una misma persona aporta como máximo dos transiciones, de la entrevista 1 a la 2 y de la 3 a la 4. El código recorre las 88 bases trimestrales, toma el año y el trimestre de las columnas ANO4 y TRIMESTRE, no del nombre del archivo, y une cada par de trimestres consecutivos por vivienda, hogar y componente. Se retienen los desocupados de 18 a 64 años en t; se descartan los emparejamientos con distinto sexo o edad inconsistente, y a quienes no tienen entrevista individual en t+1. El resultado es un panel de 56.494 transiciones, correspondientes a 52.766 personas, con 85 trimestres de partida entre 2003T3 y 2026T1. Todas las variables de t se conservan como predictores candidatos. A continuación se define la variable objetivo.}
+\end{frame}
+
+% =====================================================================
+% 6. VARIABLE OBJETIVO
+% =====================================================================
+\begin{frame}{Variable objetivo}
+  \begin{columns}[T]
+    \begin{column}{0.40\textwidth}
+      \small
+      \textbf{Principal:} \Yd{} $=1$ si en $t{+}1$ está desocupado o inactivo; $=0$ si trabaja (formal, informal o no asalariado).
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item Tasa base: \alert{61,2\%} (sin ponderar y ponderada).
+        \item \textbf{Alternativa:} sin empleo asalariado formal $\Rightarrow$ tasa \alert{94,2\%}.
+        \item \textbf{Robustez:} excluir pasajes a inactividad $\Rightarrow$ 39.494 transiciones; tasa 44,5\%.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\textwidth]{figuras/fig_destinos.pdf}
+    \end{column}
+  \end{columns}
+  \fuente{elaboración propia con microdatos de la EPH (INDEC), panel de transiciones 2003T3-2026T1.}
+  \note{La variable principal, Y desempleo, vale 1 si en t+1 la persona sigue desocupada o pasó a la inactividad, y 0 si trabaja, sea en forma formal, informal o no asalariada. El gráfico muestra el destino de las 56.494 transiciones: 31,1 por ciento sigue desocupado y 30,1 por ciento pasa a la inactividad, de modo que la tasa base es 61,2 por ciento, sin ponderar y ponderada. Entre quienes consiguen trabajo predominan los asalariados informales, con 21,2 por ciento; solo 5,8 por ciento llega a un empleo asalariado formal. Por eso la definición alternativa de la Guía (Y igual a 1 cuando la persona no es asalariada con descuento jubilatorio) tiene una tasa de 94,2 por ciento: un clasificador que asigna 1 a todos acertaría en el 94,2 por ciento de los casos. En esa definición, un cuentapropista con monotributo cuenta como 1, porque la EPH no pregunta el descuento jubilatorio a los no asalariados; el código lo deja señalado como decisión para discutir. Como robustez, la Guía prevé excluir a quienes pasan a la inactividad: quedan 39.494 transiciones y la tasa de permanencia en la desocupación es 44,5 por ciento. A continuación, las decisiones de construcción del panel.}
+\end{frame}
+
+% =====================================================================
+% 7. DECISIONES METODOLÓGICAS
+% =====================================================================
+\begin{frame}{Decisiones metodológicas en la construcción del panel}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{@{}P{2.7cm}P{5.6cm}L@{}}
+    \toprule
+    \textbf{Decisión} & \textbf{Implementación} & \textbf{Implicancia} \\
+    \midrule
+    Población & \texttt{ESTADO} $=2$ y 18-64 años en $t$ & Riesgo condicional a estar desocupado al inscribirse \\
+    \addlinespace
+    Emparejamiento & \textit{Inner join} por CODUSU + NRO\_HOGAR + COMPONENTE; solo trimestres consecutivos & \alert{Horizonte de un trimestre}; faltan 2007T3, 2015T3, 2015T4 y 2016T1 \\
+    \addlinespace
+    Falsos \textit{matches} & Mismo sexo; edad en $t{+}1$ entre edad$_t$ y edad$_t+2$ & Se descartan emparejamientos inconsistentes \\
+    \addlinespace
+    Sin entrevista en $t{+}1$ & \texttt{ESTADO} $=0$ o faltante: se descarta & $Y$ no observable; posible sesgo por desgaste \\
+    \addlinespace
+    Predictores & Todas las variables de $t$; las de $t{+}1$ solo construyen $Y$ & Información disponible al inscribirse \\
+    \addlinespace
+    Pandemia y ponderación & 2020-2021 marcados (\texttt{pandemia} $=1$), no excluidos; \texttt{PONDERA} de $t$ & Filtro posterior; peso transversal, no de panel \\
+    \bottomrule
+  \end{tabularx}
+  \fuente{elaboración propia con base en \texttt{armar\_panel\_eph\_v2.ipynb}.}
+  \note{La tabla resume las decisiones del código que condicionan la interpretación. Primero, la población: desocupados de 18 a 64 años en t, de modo que el riesgo estimado es condicional a estar desocupado al momento de la inscripción. Segundo, el emparejamiento: inner join por CODUSU, NRO HOGAR y COMPONENTE, solo entre trimestres consecutivos del calendario; los pares con un trimestre faltante (2007T3, 2015T3, 2015T4 y 2016T1) se saltean para no unir trimestres que no son consecutivos. El horizonte de predicción es, entonces, un trimestre. Tercero, los falsos matches: se exige el mismo sexo en ambos trimestres y una edad en t+1 entre la edad de t y la edad de t más dos. Cuarto, quienes no tienen entrevista individual en t+1 se descartan, porque su Y no puede construirse; esto abre la posibilidad de un sesgo por desgaste. Quinto, todas las variables de t se conservan como candidatas; las de t+1 solo se usan para construir Y. Por último, las transiciones que tocan 2020 o 2021 se marcan con la variable pandemia, pero no se excluyen, de modo que el filtro se decide después; y la ponderación es PONDERA de t, un peso transversal que expande a la población de desocupados de t pero no corrige que quienes no volvieron a ser encuestados puedan ser distintos de quienes sí. A continuación, los primeros resultados.}
+\end{frame}
+
+% =====================================================================
+% 8. RESULTADOS I: TASA POR AÑO
+% =====================================================================
+\begin{frame}{Tasa de \Yd{} por año}
+  \centering
+  \includegraphics[width=0.86\textwidth,height=0.62\textheight,keepaspectratio]{figuras/fig_tasa_anual.pdf}
+
+  \raggedright\small
+  2026: \alert{531 transiciones} (solo 2026T1); tasa ponderada 52,0\% frente a 59,7\% sin ponderar.\quad 2015: 679 transiciones.
+  \fuente{elaboración propia con microdatos de la EPH (INDEC), panel de transiciones 2003T3-2026T1. Ponderada: \texttt{PONDERA} de $t$.}
+  \note{Se presenta la tasa de Y desempleo por año del trimestre de partida: sin ponderar en línea continua y ponderada en línea discontinua. La tasa sin ponderar oscila entre 58,5 y 64,8 por ciento. El máximo corresponde a 2020, con 64,8 por ciento sin ponderar y 66,6 ponderada, dentro del área sombreada de pandemia. En general, las dos series se mueven juntas. La excepción es 2026: la tasa ponderada cae a 52,0 por ciento, frente a 59,7 sin ponderar, pero ese año aporta solo 531 transiciones, porque el último trimestre de partida es 2026T1. También 2015 tiene pocas observaciones, 679, por los trimestres que el INDEC no publicó. Se desprenden dos consecuencias para el plan: la variación entre años es coherente con la incorporación prevista de variables de contexto (la tasa de desocupación del aglomerado y el EMAE) y con una evaluación temporal de los modelos; y los años con pocas observaciones requieren cautela al reportar métricas por período. A continuación, la heterogeneidad entre grupos.}
+\end{frame}
+
+% =====================================================================
+% 9. RESULTADOS II: TABLA POR SUBGRUPOS
+% =====================================================================
+\begin{frame}{Tasa de \Yd{} por subgrupos}
+  \centering\footnotesize
+  \begin{tabular}{@{}llrccc@{}}
+    \toprule
+    & & & \multicolumn{2}{c}{\Yd{} $=1$ (\%)} & \\
+    \cmidrule(lr){4-5}
+    Variable en $t$ & Grupo & $n$ & Total & de ello, inactivo & Sin inactivos (\%) \\
+    \midrule
+    Búsqueda & Menos de 1 mes & 7.753 & \alert{46,3} & 22,8 & 30,4 \\
+                       & Más de 1 año & 17.959 & \alert{68,8} & 34,2 & 52,6 \\
+    \addlinespace
+    Sexo & Mujer & 28.080 & \alert{70,4} & 39,9 & 50,7 \\
+         & Varón & 28.414 & \alert{52,1} & 20,4 & 39,8 \\
+    \addlinespace
+    Edad & 18-24 & 21.008 & 67,4 & 35,6 & 49,3 \\
+         & 45-64 & 10.204 & 57,0 & 28,8 & 39,6 \\
+    \addlinespace
+    Educación & Hasta secundario incompleto & 24.516 & 56,0 & 28,0 & 38,9 \\
+                    & Secundario completo & 16.052 & 62,9 & 28,8 & 47,9 \\
+                    & Superior incompleto & 10.807 & 70,9 & 39,3 & 52,1 \\
+                    & Superior completo & 5.119 & 59,9 & 24,8 & 46,6 \\
+    \midrule
+    Total & & 56.494 & 61,2 & 30,1 & 44,5 \\
+    \bottomrule
+  \end{tabular}
+  \fuente{elaboración propia con microdatos de la EPH (INDEC), panel de transiciones 2003T3-2026T1. Sin ponderar.}
+  \note{La tabla resume la tasa de Y desempleo por grupos definidos con variables de t. Es una estadística descriptiva sobre toda la muestra, sin modelo. La columna de inactividad indica qué parte del total corresponde a pasajes a la inactividad, y la última columna, la tasa en la muestra de robustez que excluye a quienes pasan a la inactividad. Se observan tres regularidades. Primero, el tiempo de búsqueda: entre quienes buscan hace menos de un mes la tasa es 46,3 por ciento, y entre quienes buscan hace más de un año, 68,8; el gradiente se mantiene al excluir la inactividad, de 30,4 a 52,6. Segundo, el sexo: 70,4 por ciento para mujeres y 52,1 para varones. Parte de la brecha proviene de la inactividad, que alcanza al 39,9 por ciento de las mujeres y al 20,4 de los varones; aun sin inactivos, la brecha persiste, 50,7 frente a 39,8. Tercero, la educación no muestra un gradiente monótono: la menor tasa corresponde a quienes tienen hasta secundario incompleto, 56,0 por ciento, y la mayor a superior incompleto, 70,9, el grupo con más pasajes a la inactividad, 39,3. Los jóvenes de 18 a 24 años presentan 67,4 por ciento, frente a 57,0 del grupo de 45 a 64. En los grupos de la tabla, la tasa ponderada difiere de la sin ponderar en menos de dos puntos. Estas regularidades no tienen interpretación causal: indican qué variables de un formulario corto podrían aportar capacidad predictiva, y anticipan el resultado de la diapositiva siguiente.}
+\end{frame}
+
+% =====================================================================
+% 10. RESULTADOS III: REGLAS BASELINE
+% =====================================================================
+\begin{frame}{Reglas de selección de referencia}
+  \centering\footnotesize
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Regla de selección & $m$ (\% elegido) & Precisión (\%) & Recall (\%) & Lift \\
+    \midrule
+    18-24 con hasta secundario incompleto & 14,8 & 62,2 & 15,1 & \alert{1,02} \\
+    45 y más con hasta secundario incompleto & 10,8 & 53,2 & 9,4 & \alert{0,87} \\
+    \addlinespace
+    \multicolumn{5}{@{}l}{\textit{Componentes de las reglas}} \\
+    \quad Edad 18-24 & 37,2 & 67,4 & 41,0 & 1,10 \\
+    \quad Hasta secundario incompleto & 43,4 & 56,0 & 39,7 & 0,92 \\
+    \addlinespace
+    Aleatorio & $m$ & 61,2 & $m$ & 1,00 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{10pt}
+  \raggedright\small
+  \textbf{Vara para el modelo:} con $m=14{,}8\%$, el $m\%$ de mayor riesgo predicho debe superar una precisión de \alert{62,2\%}.
+  \fuente{elaboración propia con microdatos de la EPH (INDEC), panel de transiciones 2003T3-2026T1. Reglas de la Guía TP. Sin ponderar.}
+  \note{Se evalúan las reglas de selección que la Guía propone como punto de comparación. Cada regla elige una proporción m de la muestra; la precisión es el porcentaje de elegidos con Y igual a 1, y el recall, el porcentaje de todos los casos con Y igual a 1 que queda entre los elegidos. Una selección aleatoria del mismo tamaño tiene, en promedio, una precisión igual a la tasa base, 61,2 por ciento, y un recall igual a m; el lift es la precisión dividida por la tasa base. La regla de jóvenes de 18 a 24 años con hasta secundario incompleto elige el 14,8 por ciento de la muestra, con una precisión de 62,2 y un lift de 1,02: prácticamente igual al azar. La regla de 45 años y más con hasta secundario incompleto elige el 10,8 por ciento, con una precisión de 53,2: por debajo del azar. La descomposición explica el resultado: la edad joven suma, con un lift de 1,10, mientras que la baja educación resta, con 0,92, en línea con la tabla anterior. Para el plan, esto fija la vara del modelo: con m igual a 14,8 por ciento, el m por ciento de mayor riesgo predicho debe superar una precisión de 62,2. Dos advertencias. Las cifras se calculan sobre toda la muestra, sin modelo; la comparación definitiva se hará en el conjunto de prueba. Y la definición operativa de baja educación (hasta secundario incompleto, incluido sin instrucción) requiere confirmarse.}
+\end{frame}
+
+% =====================================================================
+% 11. ESTRATEGIA: GRILLA
+% =====================================================================
+\begin{frame}{Estrategia propuesta: modelos y conjuntos de información}
+  \centering\footnotesize
+  \begin{tabular}{@{}P{3.9cm}cccc@{}}
+    \toprule
+    Conjunto de información & Logit & Logit penalizado & Random forest & Boosting \\
+    & (referencia) & (ridge, lasso, EN) & & \\
+    \midrule
+    \textbf{I1.} EPH completa en $t$ + contexto (desocupación del aglomerado, EMAE $t{-}1$) & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+    \addlinespace
+    \textbf{I2.} Formulario corto ($\approx$10 preguntas, a definir) & $\bullet$ & $\bullet$ & $\bullet$ & $\bullet$ \\
+    \midrule
+    \multicolumn{5}{@{}l}{Referencia común: reglas de edad y educación, y selección aleatoria, para el mismo $m$} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{10pt}
+  \raggedright\small
+  \begin{itemize}\setlength{\itemsep}{3pt}
+    \item \textbf{Dentro de una fila:} ¿supera el ML al logit?\quad \textbf{Dentro de una columna:} ¿cuánto se pierde con el formulario?
+    \item Brecha chica $\Rightarrow$ \alert{implementable con unas diez preguntas}; brecha grande $\Rightarrow$ cruzar con ANSES o ARCA.
+  \end{itemize}
+  \fuente{elaboración propia con base en Guía TP, clases SS02-SS03 y Alvarez (2025).}
+  \note{La estrategia sigue el núcleo de la Guía: estimar el riesgo con los mismos modelos sobre conjuntos de información decrecientes. La primera fila usa la EPH con la mayoría de sus variables de t, más el contexto local: la tasa de desocupación del aglomerado y el EMAE observado en t-1. La segunda fila restringe la información a un formulario corto, de unas diez preguntas, cuya composición está por definirse. Las columnas van del logit, que funciona como referencia, al logit penalizado (ridge, lasso y elastic net, con la penalización elegida por validación cruzada), a random forest y a boosting, el método de mejor desempeño en Alvarez. Todas las celdas se comparan, además, con las reglas simples y con la selección aleatoria para el mismo m. La grilla se lee en dos direcciones: dentro de una fila indica si el ML supera al logit; dentro de una columna, cuánto se pierde con el formulario. Si el formulario se acerca a la EPH completa, la recomendación es implementable de inmediato con unas diez preguntas; si la brecha es grande, el profiling requiere cruzar datos con ANSES o ARCA, y el trabajo muestra en qué grupos falla más. Siguiendo la consigna, los cambios de predictores o de preprocesamiento se aíslan como experimentos separados.}
+\end{frame}
+
+% =====================================================================
+% 12. VALIDACIÓN Y MÉTRICAS
+% =====================================================================
+\begin{frame}{Validación y métricas propuestas}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \textbf{Diseño de evaluación común}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item Mismas observaciones, predictores, particiones y métricas.
+        \item Partición \alert{agrupada por \texttt{id\_persona}}: ninguna persona en entrenamiento y prueba a la vez.
+        \item Prueba temporal adicional: entrenar con períodos anteriores y evaluar en los recientes.
+        \item Hiperparámetros: validación cruzada en $K$ partes ($K=5$ o $10$) dentro de entrenamiento.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \textbf{Métricas}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \alert{Precisión y recall en el $m\%$ de mayor riesgo}, frente a las reglas con el mismo $m$.
+        \item AUC; exactitud solo como referencia (tasa base 61,2\%).
+        \item Incertidumbre: intervalos \textit{bootstrap}; estabilidad del puntaje y umbrales.
+        \item Errores por subgrupo: mujeres, jóvenes, regiones.
+        \item Importancia por permutación: variables más manipulables.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \note{El diseño de evaluación es común a todas las celdas de la grilla: mismas observaciones, predictores, particiones y métricas. Primero, la partición entre entrenamiento y prueba se agrupa por persona: como 3.728 personas aportan dos transiciones, una partición aleatoria por filas permitiría que la misma persona aparezca en ambos conjuntos y sobreestimaría el desempeño. Segundo, se propone una prueba temporal: entrenar con los períodos anteriores y evaluar en los más recientes, que es como se usaría la herramienta con nuevos inscriptos. Tercero, los hiperparámetros se eligen por validación cruzada en K partes, con K igual a 5 o 10, dentro del conjunto de entrenamiento. En cuanto a las métricas, la exactitud es poco informativa: con una tasa base de 61,2 por ciento, asignar 1 a todos ya acierta en el 61,2 por ciento de los casos. La métrica principal es la que refleja la decisión: precisión y recall en el m por ciento de mayor riesgo, comparadas con las reglas para el mismo m, junto con el AUC como medida de discriminación. La incertidumbre se cuantifica con intervalos bootstrap, y se analizan la estabilidad del puntaje, los umbrales y los errores para mujeres, jóvenes y regiones. La importancia por permutación identifica las variables más fáciles de manipular en un formulario real.}
+\end{frame}
+
+% =====================================================================
+% 13. PRÓXIMOS PASOS
+% =====================================================================
+\begin{frame}{Próximos pasos}
+  \begin{enumerate}\setlength{\itemsep}{8pt}
+    \item Depurar predictores y definir el formulario corto.
+    \item Incorporar contexto: desocupación del aglomerado y EMAE $t{-}1$.
+    \item Resolver pandemia, horizonte ($T{+}4$, $T{+}5$) e inactividad.
+    \item Estimar la grilla con validación agrupada y métricas por subgrupo.
+    \item Código reproducible y README para la entrega final.
+  \end{enumerate}
+  \note{Los próximos pasos son cinco. Primero, depurar los predictores, excluyendo las columnas medidas en t+1 y las que son constantes entre desocupados, y definir la composición del formulario corto. Segundo, incorporar al panel las variables de contexto previstas en la Guía: la tasa de desocupación del aglomerado y el EMAE de t-1. Tercero, resolver tres decisiones de diseño: si se excluye la pandemia, si se amplía el horizonte a T+4 y T+5, y cómo se trata la inactividad dentro de Y desempleo. Cuarto, estimar la grilla de modelos con la validación agrupada por persona y reportar las métricas por subgrupo. Quinto, preparar el código reproducible con su README para la entrega final.}
+\end{frame}
+
+% =====================================================================
+% RESPALDO
+% =====================================================================
+\appendix
+\begin{frame}[fragile]{Respaldo: construcción de la variable objetivo en el código}
+\begin{lstlisting}
+panel = desocupados.merge(t1, on=LLAVE, how="inner", validate="one_to_one")
+mismo_sexo = panel["CH04_t"] == panel["CH04_t1"]
+edad_ok = ((panel["CH06_t1"] >= panel["CH06_t"])
+           & (panel["CH06_t1"] <= panel["CH06_t"] + TOLERANCIA_EDAD))
+panel = panel[mismo_sexo & edad_ok]
+sin_entrevista = panel["ESTADO_t1"].isna() | (panel["ESTADO_t1"] == 0)
+panel = panel[~sin_entrevista].copy()
+formal_t1 = ((panel["ESTADO_t1"] == 1)
+             & (panel["CAT_OCUP_t1"] == 3)
+             & (panel["PP07H_t1"] == 1))
+panel["Y"] = (~formal_t1).astype(int)
+panel["Y_desempleo"] = panel["destino_t1"].isin(["desocupado", "inactivo"]).astype(int)
+\end{lstlisting}
+  \note{Fragmento textual del código. El inner join exige que la llave sea única en cada trimestre; luego se descartan los falsos matches por sexo y edad, y las personas sin entrevista individual en t+1. La variable Y vale 0 solo si en t+1 la persona es ocupada, asalariada y con descuento jubilatorio. Y desempleo vale 1 si el destino en t+1 es desocupado o inactivo.}
+\end{frame}
+
+\end{document}
