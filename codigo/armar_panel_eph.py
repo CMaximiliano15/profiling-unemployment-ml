@@ -81,8 +81,10 @@ import pandas as pd
 # PARÁMETROS (lo que se puede cambiar sin tocar el resto del código)
 # =============================================================================
 
-CARPETA_BASES = Path("/mnt/project-files/eph")      # donde están las bases del INDEC
-CARPETA_SALIDA = Path("/mnt/project-files/panel")   # donde se guarda el panel
+# Rutas relativas a la raíz del repo (este archivo está en codigo/).
+RAIZ = Path(__file__).resolve().parent.parent
+CARPETA_BASES = RAIZ / "bases" / "individual"   # donde están las bases individuales del INDEC
+CARPETA_SALIDA = RAIZ / "output"   # donde se guarda el panel
 
 # Rango de años de t (el trimestre de partida de la transición).
 ANIO_DESDE = 2003
