@@ -8,3 +8,9 @@ output/
 __pycache__/
 # Papers de terceros (no redistribuir)
 info_ad/drive-download-*/
+# Paneles armados con la EPH (se regeneran con codigo/panel_anual_v2.ipynb)
+codigo/*.csv
+codigo/*.csv.gz
+# Filminas (no van en el repo)
+presentacion/*.pdf
+presentacion/*.tex
