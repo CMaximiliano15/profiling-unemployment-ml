@@ -2,35 +2,34 @@
 
 Damián Silva, Maximiliano Cardich y Lautaro Calcagno. Machine Learning, Maestría en Economía (UNLP).
 
-Con el panel anual de la EPH, se predice qué desocupados **no** tendrán empleo formal un año después (`Y_formal = 1`). El objetivo es ordenarlos por riesgo, para que una agencia de empleo priorice su ayuda. Los modelos se comparan contra la regla que prioriza a los jóvenes de 18 a 24 años con hasta secundario completo.
+La pregunta es si, el día que una oficina de empleo recibe a un desocupado, se puede predecir si va a tener empleo formal dentro de un año. Para eso armamos un panel anual con la EPH: tomamos a los desocupados de 18 a 64 años en un trimestre y los buscamos en el mismo trimestre del año siguiente. La variable a predecir es `Y_formal`, que vale 1 si la persona no tiene empleo formal un año después.
 
-## Estructura
+Comparamos un logit simple, random forest y XGBoost contra lo que se suele hacer hoy: priorizar a los jóvenes de 18 a 24 años con hasta secundario completo. Después armamos un formulario de 11 preguntas con las variables más importantes, para ver si alcanza con lo que la persona declara al inscribirse.
+
+## Qué hay en el repo
 
 ```
 codigo/
-  panel_anual_v2.ipynb   1. Arma el panel: desocupados en t → empleo formal en t+4
-  modelos_v2.ipynb       2. Modelos, métricas, bootstrap e interpretación
+  panel_anual_v2.ipynb   arma el panel (desocupados en t, empleo formal en t+4)
+  modelos_v2.ipynb       modelos, métricas, bootstrap e interpretación
 presentacion/
-  Calcagno_Cardich_Silva_Profiling_Desempleo.pdf   Filminas de la presentación final
-  figuras/               Figuras de la presentación (las regenera modelos_v2)
-requirements.txt         Dependencias con versiones fijas
-bases/                   Bases de la EPH (no incluidas, ver abajo)
-output/                  Panel y resultados (se generan al correr)
+  Calcagno_Cardich_Silva_Profiling_Desempleo.pdf   filminas de la presentación final
+  figuras/               figuras de las filminas (las genera modelos_v2)
+requirements.txt         librerías con las versiones que usamos
 ```
+
+Las carpetas `bases/` y `output/` no están subidas: la primera es para las bases del INDEC y la segunda se crea sola al correr los notebooks.
 
 ## Datos
 
-Los microdatos de la EPH no se incluyen en el repositorio. Se descargan de la web del INDEC:
+Los microdatos de la EPH no están en el repo. Se bajan de la página del INDEC:
 <https://www.indec.gob.ar/indec/web/Institucional-Indec-BasesDeDatos>
 
-1. Bajar las bases **individuales** y de **hogar** de cada trimestre, en formato `.txt` (separado por `;`), desde 2022T1 hasta 2026T2 (para la robustez, desde 2016T1).
-2. Descomprimirlas en cualquier lugar dentro de `bases/`; se buscan en subcarpetas.
+Hay que bajar las bases individuales y de hogar de cada trimestre, en formato `.txt`, desde 2022T1 hasta 2026T2, y descomprimirlas dentro de una carpeta `bases/` en la raíz del repo. No importa si quedan en subcarpetas: el notebook las busca solo. Tampoco importa cómo se llamen, siempre que el nombre tenga `individual` o `hogar` (como los originales, `usu_individual_T125.txt`), porque el año y el trimestre se leen de adentro del archivo.
 
-El notebook identifica cada archivo por las columnas `ANO4` y `TRIMESTRE`, no por el nombre. El nombre solo tiene que contener `individual` o `hogar`, como en los archivos del INDEC (`usu_individual_T125.txt`, `usu_hogar_T125.txt`).
+## Instalación
 
-## Requisitos
-
-Python 3.14 (versión con la que se obtuvieron los resultados). Desde la raíz del repo:
+Usamos Python 3.14. Desde la raíz del repo:
 
 ```
 python -m venv .venv
@@ -38,18 +37,32 @@ source .venv/bin/activate        # en Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-`requirements.txt` fija las versiones exactas. Los notebooks se pueden abrir con VS Code o con Jupyter (`pip install jupyter`).
+Los notebooks se pueden abrir con VS Code o con Jupyter (`pip install jupyter`).
 
-## Cómo reproducir
+## Cómo correrlo
 
-Correr los notebooks en orden, de principio a fin:
+Primero `codigo/panel_anual_v2.ipynb` y después `codigo/modelos_v2.ipynb`, cada uno de principio a fin.
 
-1. **`codigo/panel_anual_v2.ipynb`** lee las bases de `bases/` y guarda `output/panel_anual_v2.csv.gz` y un reporte de los filtros. Para la robustez desde 2016, cambiar `ANIO_DESDE = 2016` en la celda de parámetros.
-2. **`codigo/modelos_v2.ipynb`** lee el panel, hace el split temporal (train t = 2022T1–2023T2; test t = 2024T3–2025T2), elige hiperparámetros con CV agrupada por hogar y evalúa en test con bootstrap de hogares (500 réplicas). Guarda las tablas en `output/resultados_modelos_v2/` y las figuras en `presentacion/figuras/`.
+El primero lee las bases y guarda el panel en `output/panel_anual_v2.csv.gz`, junto con un reporte de cuántas personas se pierden en cada paso. Si se quiere el panel desde 2016, alcanza con cambiar `ANIO_DESDE = 2016` en la celda de parámetros (y bajar las bases desde 2016).
 
-Las semillas están fijas (`SEMILLA = 42`). El notebook de modelos tarda varios minutos, sobre todo por el bootstrap y el H² de Friedman.
+El segundo lee ese panel y hace todo lo demás:
 
-## Métricas
+- corta train (t = 2022T1-2023T2) y test (t = 2024T3-2025T2), dejando afuera el período del medio porque su Y cae dentro del test;
+- elige los hiperparámetros con validación cruzada agrupada por hogar, solo en train;
+- evalúa en test, con intervalos por bootstrap de hogares (500 réplicas);
+- calcula la importancia por permutación, el H² de Friedman y los PDP.
 
-- **PR-AUC con `Y = 0` (se formaliza) como clase positiva:** qué tan bien ordena el modelo. El azar da la tasa base, 0,113 en test.
-- **% de `Y = 0` entre los priorizados:** cada modelo prioriza a la misma cantidad de personas que la regla (los 307 de mayor riesgo, el 19,7% de test). Mide la ayuda que va a personas que igual se iban a formalizar.
+Las tablas quedan en `output/resultados_modelos_v2/` y las figuras en `presentacion/figuras/`. Las semillas están fijas, así que tendría que dar lo mismo que en las filminas. Tarda unos cuantos minutos, sobre todo por el bootstrap y el H².
+
+## Cómo medimos
+
+Como casi 9 de cada 10 desocupados no consiguen empleo formal en un año, la accuracy no sirve. Elegimos los modelos con la PR-AUC, tomando como clase positiva a los que sí se formalizan, que son pocos. El azar da 0,113 en test.
+
+Para la agencia miramos otra cosa: le damos a cada modelo el mismo cupo que la regla de jóvenes (307 personas, el 19,7% del test) y contamos cuántos de los priorizados se iban a formalizar igual. Con la regla son el 7,5%.
+
+## Referencias
+
+- Staudt y Heredia (2021). Predicción de la probabilidad de inserción ocupacional de los desocupados en Argentina (2003-2019). *Visión de Futuro*, 25(2), 1-21. Es el antecedente más cercano: también trabaja con desocupados de la EPH.
+- Alvarez (2025). Predicción del empleo formal en la Argentina aplicando algoritmos de aprendizaje automático. *54 JAIIO, SIE 2025*, 168-179. Predice empleo formal sobre toda la población; coincidimos en que el tamaño de la empresa es de las variables más importantes.
+- Sarmiento Barbieri y coautores (2026). Who's at risk on the road. *Journal of Safety Research*. Seguimos su estrategia de interpretación: random forest, H² de Friedman para las interacciones y PDP de los pares más fuertes.
+- Friedman y Popescu (2008). Predictive learning via rule ensembles. *The Annals of Applied Statistics*, 2(3), 916-954. Es donde se define el estadístico H.
