@@ -66,19 +66,19 @@
 % =====================================================================
 \begin{frame}{Preguntas de investigación}
   \small
-  \textbf{Pregunta general.} El día que la oficina recibe a un desocupado, ¿se puede predecir si \alert{dentro de un año tendrá empleo formal}? ¿Con cuántas preguntas?
-
+  \textbf{Pregunta general.} El día que la oficina recibe a un desocupado, ¿se puede predecir si \alert{dentro de un año tendrá empleo formal}? ¿Cuánto se puede reducir la cantidad de preguntas sin perder capacidad predictiva?
+ \pause
   \vspace{8pt}
   \textbf{Preguntas específicas}
-  \begin{enumerate}\setlength{\itemsep}{3pt}
-    \item ¿Cuánto mejora el ML a un logit de sentido común (sexo, edad, educación, búsqueda, región)?
-    \item ¿Qué aprende el modelo? ¿Los factores actúan por separado o \alert{interactúan}?
+  \begin{enumerate}[<+->]\setlength{\itemsep}{3pt}
+    \item ¿Cuánto mejoran los modelos de árboles respecto de un logit simple (sexo, edad, educación, búsqueda, región)?
+    \item ¿Qué variables se identifican como relevantes? ¿Los factores actúan por separado o \alert{interactúan}?
     \item ¿Un formulario corto ordena tan bien como el modelo con todas las variables?
   \end{enumerate}
 
   \vspace{6pt}
-  \textbf{Uso:} puntaje de riesgo para ordenar inscriptos. Es un problema de predicción: los coeficientes no se interpretan causalmente.
-  \note{La pregunta cambió respecto del checkpoint: por sugerencia del profesor, ahora el horizonte es un año y la variable es el empleo formal. Las tres preguntas específicas ordenan la exposición: primero si el ML mejora, después qué aprende y si hay interacciones, y por último si un formulario corto alcanza.}
+  %\textbf{Uso:} puntaje de riesgo para ordenar inscriptos. Es un problema de predicción: los coeficientes no se interpretan causalmente.
+  \note{La pregunta cambió respecto del checkpoint: por sugerencia del profesor, ahora el horizonte es un año y la variable es el empleo formal. Las tres preguntas específicas ordenan la exposición: primero cuánto mejoran los árboles al logit simple, después qué variables son relevantes y si hay interacciones, y por último si un formulario corto alcanza.}
 \end{frame}
 
 % =====================================================================
@@ -231,15 +231,18 @@
 % =====================================================================
 % 9. LOGIT BÁSICO
 % =====================================================================
-\begin{frame}{Punto de partida: logit de sentido común}
+\begin{frame}{Modelo inicial: logit simple}
+  \small
+  \[
+    P(Y_i = 1) = \Lambda\Big(\beta_0 + \beta_1\,\text{mujer}_i + \beta_2\,\text{edad}_i
+      + \sum_{k} \gamma_k\,\text{educ}_{ik} + \sum_{m} \delta_m\,\text{busca}_{im}
+      + \sum_{r} \theta_r\,\text{región}_{ir}\Big)
+  \]
+  \vspace{-4pt}
+  {\scriptsize\centering $\Lambda(z) = \dfrac{1}{1+e^{-z}}$; educación, tiempo buscando y región entran como dummies.\par}
+  \vspace{8pt}
+
   \begin{columns}[T]
-    \begin{column}{0.42\textwidth}
-      \centering
-      {\Huge\color{blue!45!black}\textbf{0,236}}\\[2pt]
-      {\small PR-AUC del logit básico\\ (azar: 0,113)}\\[16pt]
-      {\Huge\color{rojo}\textbf{4,2\%}}\\[2pt]
-      {\small de $Y=0$ en el top 20\%\\ (azar: 11,3\%)}
-    \end{column}
     \begin{column}{0.55\textwidth}
       \small
       \textbf{Cinco variables:} sexo, edad, educación, tiempo buscando y región.
@@ -249,17 +252,22 @@
         \item Buscar hace más de un año suma riesgo.
         \item A más educación, menos riesgo.
       \end{itemize}
-      \vspace{6pt}
-      \alert{Es el piso que el ML tiene que superar.}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      {\huge\color{blue!45!black}\textbf{0,236}}\\[2pt]
+      {\small PR-AUC (azar: 0,113)}\\[12pt]
+      {\huge\color{rojo}\textbf{4,2\%}}\\[2pt]
+      {\small de $Y=0$ en el top 20\%\\ (azar: 11,3\%)}
     \end{column}
   \end{columns}
-  \note{Este logit usa las variables que cualquiera elegiría. Los signos coinciden con Staudt y Heredia. Ya duplica la PR-AUC del azar y reduce a menos de la mitad la ayuda desperdiciada.}
+  \note{Este logit usa sexo, edad, educación, tiempo buscando y región. Los signos coinciden con Staudt y Heredia. Duplica la PR-AUC del azar y reduce a menos de la mitad la ayuda desperdiciada.}
 \end{frame}
 
 % =====================================================================
 % 10. RF Y XGBOOST
 % =====================================================================
-\begin{frame}{¿El ML mejora? Random forest y XGBoost}
+\begin{frame}{Random forest y XGBoost}
   \centering\footnotesize
   \begin{tabular}{@{}lccc@{}}
     \toprule
@@ -274,11 +282,7 @@
 
   \vspace{10pt}
   \raggedright\small
-  \begin{itemize}\setlength{\itemsep}{3pt}
-    \item Los árboles suben la PR-AUC de 0,236 a \alert{0,27}: 2,4 veces el azar.
-    \item RF y XGBoost quedan muy cerca. Elegimos el RF para interpretar: mejor en test y es el modelo de la estrategia que seguimos.
-    \item Hiperparámetros elegidos por validación cruzada con la misma métrica (PR-AUC de $Y=0$).
-  \end{itemize}
+  Los dos modelos de árboles llevan la PR-AUC de 0,236 a \alert{0,27} (2,4 veces el azar) y quedan muy cerca entre sí. Para interpretar usamos el random forest. Los hiperparámetros se eligieron por validación cruzada con la PR-AUC de $Y=0$.
   \note{Random forest: max features 0,3, hoja mínima 20, 500 árboles. XGBoost: learning rate 0,03, profundidad 2, 200 árboles. La CV de los dos da casi lo mismo, 0,280 y 0,283; en test el RF queda un poco arriba. Las diferencias entre ellos son menores que la incertidumbre.}
 \end{frame}
 
@@ -298,7 +302,7 @@
         \item \textbf{Recall:} de los que se formalizan, qué parte identifica el modelo.
         \item \textbf{Precisión:} de los que el modelo señala, qué parte realmente se formaliza.
         \item Todos los modelos le ganan al azar (0,113) en toda la curva.
-        \item El logit básico queda abajo desde un recall de $\sim$0,15: ahí está la ganancia del ML.
+        \item El logit básico queda abajo desde un recall de $\sim$0,15: ahí se concentra la ganancia de los árboles.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -313,7 +317,7 @@
     \begin{column}{0.58\textwidth}
       \begin{tikzpicture}
         \begin{axis}[
-            xbar, width=\textwidth, height=7.2cm,
+            xbar, scale only axis, width=0.5\linewidth, height=6.2cm,
             xmin=0, xmax=35,
             xlabel={\scriptsize Caída de la PR-AUC al permutar ($\times 1000$)},
             ytick={1,...,15},
@@ -330,7 +334,7 @@
         \end{axis}
       \end{tikzpicture}
     \end{column}
-    \begin{column}{0.40\textwidth}
+    \begin{column}{0.38\textwidth}
       \scriptsize
       \textbf{Por bloques}
       \begin{itemize}\setlength{\itemsep}{2pt}
@@ -351,41 +355,11 @@
 \end{frame}
 
 % =====================================================================
-% 12. PDP
-% =====================================================================
-\begin{frame}{¿Cómo afecta cada variable? Dependencia parcial (PDP)}
-  \centering
-  \includegraphics[width=\textwidth]{figuras/fig_pdp.png}
-
-  \vspace{6pt}
-  \raggedright\scriptsize
-  \textbf{Nivel educativo} ($-$6,8 pp): baja al terminar la secundaria y sobre todo con superior completo.
-  \textbf{Tamaño de empresa} ($-$7,6 pp): cae entre 5 y 41-100 personas.
-  \textbf{Tiempo buscando:} casi plano.
-  \textbf{Decil de ingreso} ($-$3,0 pp): baja del decil 5 al 8.\\[2pt]
-  {\color{gray}Eje vertical: riesgo predicho de no formalizarse; $-1$ = sin dato.}
-  \note{La importancia dice cuánto importa una variable; el PDP dice cómo afecta: fija la variable en cada valor y promedia la predicción. Antes de recodificar, los árboles leían los códigos de la EPH como números ordenados: sin instrucción, código 7, aparecía con el riesgo de un universitario, y no sabe, 99, como la empresa más grande. Lo corregimos y las métricas casi no cambiaron.}
-\end{frame}
-
-% =====================================================================
 % 13. INTERACCIONES
 % =====================================================================
-\begin{frame}{¿Hay interacciones? H$^2$ de Friedman}
-  \begin{columns}[T]
-    \begin{column}{0.55\textwidth}
-      \centering
-      \begin{tikzpicture}[x=0.06cm, font=\scriptsize]
-        \node[anchor=west] at (0,1.0) {\textbf{Variabilidad de la predicción del RF}};
-        \fill[blue!45!black] (0,-0.1) rectangle (80,0.6);
-        \fill[rojo] (80,-0.1) rectangle (100,0.6);
-        \node[white] at (40,0.25) {80\% efectos principales};
-        \node[white] at (90,0.25) {20\%};
-      \end{tikzpicture}
-
-      \vspace{10pt}
-      \includegraphics[height=0.5\textheight]{figuras/fig_h2_pares.png}
-    \end{column}
-    \begin{column}{0.42\textwidth}
+\begin{frame}{Interacciones: H$^2$ de Friedman}
+  \begin{columns}[c]
+    \begin{column}{0.45\textwidth}
       \small
       \textbf{Evidencia directa:} el \alert{80\%} de la predicción del RF viene de efectos de una variable a la vez.
 
@@ -393,35 +367,17 @@
       \textbf{Un par se destaca:} nivel cursado $\times$ región, con H$^2$ = 0,068. El resto, por debajo de 0,03.
 
       \vspace{8pt}
-      \textbf{Evidencia indirecta:} en CV, XGBoost con profundidad 1 (sin interacciones) empata con profundidad 2 (PR-AUC 0,281 vs. 0,283).
+      \textbf{Evidencia indirecta:} en CV, XGBoost con profundidad 1 (sin interacciones) rinde igual que con profundidad 2 (PR-AUC 0,281 vs. 0,283).
 
       \vspace{8pt}
       \alert{Los factores actúan mayormente por separado, con una interacción moderada entre educación y región.}
     \end{column}
-  \end{columns}
-  \note{Medimos interacciones con el H de Friedman sobre el random forest, siguiendo la estrategia de Sarmiento Barbieri y coautores. El 80 por ciento de la variabilidad de la predicción se explica con efectos de una variable a la vez. Un solo par se destaca, nivel cursado por región, con 0,068; el siguiente es tamaño de empresa por nivel educativo, con 0,025. La evidencia indirecta va en la misma línea: un XGBoost de profundidad 1, que no puede usar interacciones, rinde igual en validación que uno de profundidad 2. Ningún antecedente argentino mide esto.}
-\end{frame}
-
-% =====================================================================
-% 13b. EDUCACIÓN × REGIÓN
-% =====================================================================
-\begin{frame}{Ejemplo: educación $\times$ región}
-  \begin{columns}[c]
-    \begin{column}{0.62\textwidth}
-      \includegraphics[width=\textwidth]{figuras/fig_pdp_educ_region.png}
-    \end{column}
-    \begin{column}{0.36\textwidth}
-      \small
-      PDP de dos variables: el riesgo según el nivel educativo, para cada región.
-      \begin{itemize}\setlength{\itemsep}{4pt}
-        \item GBA tiene menos riesgo en todos los niveles.
-        \item Las regiones del interior son casi paralelas entre sí.
-        \item En GBA, terminar estudios \alert{baja más el riesgo}: la brecha se abre con secundaria y superior completos.
-      \end{itemize}
+    \begin{column}{0.53\textwidth}
+      \centering
+      \includegraphics[height=0.75\textheight]{figuras/fig_h2_pares.png}
     \end{column}
   \end{columns}
-  {\scriptsize\color{gray}Nivel educativo en códigos EPH (0 = sin instrucción, 6 = superior completo).\par}
-  \note{Así se ve la interacción que marca el H2. En las regiones del interior las curvas se mueven en paralelo: la educación baja el riesgo más o menos lo mismo. En GBA la caída es más fuerte: con superior completo el riesgo baja a 0,79, contra 0,83 en el resto. Es una interacción moderada; el resto del modelo es mayormente aditivo.}
+  \note{Medimos interacciones con el H de Friedman sobre el random forest, siguiendo la estrategia de Sarmiento Barbieri y coautores. El 80 por ciento de la variabilidad de la predicción se explica con efectos de una variable a la vez. Un solo par se destaca, nivel cursado por región, con 0,068; el siguiente es tamaño de empresa por nivel educativo, con 0,025. Un XGBoost de profundidad 1, que no puede usar interacciones, rinde igual en validación que uno de profundidad 2. Ningún antecedente argentino mide esto.}
 \end{frame}
 
 % =====================================================================
@@ -471,6 +427,94 @@
 \end{frame}
 
 % =====================================================================
+% 16. CONCLUSIONES
+% =====================================================================
+\begin{frame}{Conclusiones}
+  \begin{enumerate}\setlength{\itemsep}{8pt}
+    \item El random forest \textbf{supera} al logit simple (PR-AUC 0,271 vs. 0,236; azar 0,113), con incertidumbre amplia.
+    \item Lo que más predice es el \textbf{último empleo formal, la educación y la región}.
+    \item Lo que aprende son mayormente \textbf{efectos por separado} (80\%), con una interacción moderada entre educación y región.
+    \item Un \textbf{formulario de 12 preguntas} recupera más de la mitad de la ganancia del random forest con 133 variables.
+  \end{enumerate}
+  \vspace{10pt}
+  \begin{center}
+    \alert{Con 12 preguntas, de cada 100 personas priorizadas solo $\sim$3 se iban a formalizar igual (al azar: 11).}
+  \end{center}
+  \note{Los modelos de árboles sirvieron para descubrir qué preguntar y para mostrar que las interacciones son minoritarias. La herramienta final es simple y aplicable con lo que la persona declara al inscribirse.}
+\end{frame}
+
+% =====================================================================
+% 18. LIMITACIONES
+% =====================================================================
+\begin{frame}{Limitaciones y trabajo futuro}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Limitaciones}
+      \small
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item PR-AUC $\sim$0,27: 2,4 veces el azar, pero la EPH no mide redes, motivación ni la historia laboral completa.
+        \item Pocos eventos: 300 personas con $Y=0$ en train y 176 en test; de ahí los intervalos amplios.
+        \item Variables correlacionadas (por ejemplo, nivel educativo y nivel cursado) se reparten la importancia por permutación: cada una aparece menos importante de lo que es el bloque.
+        \item Asociaciones, no causas.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Trabajo futuro}
+      \small
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item Panel desde 2016: más eventos y más ciclos.
+        \item Actividad económica (EMAE) para calibrar en el tiempo.
+        \item Tabla de riesgo por quintiles para la oficina.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \note{El EMAE no lo incluimos porque es igual para todos en un mismo trimestre, así que no ayuda a ordenar, y train post pandemia tiene solo 6 trimestres. Con el panel desde 2016 tendría sentido.}
+\end{frame}
+
+% =====================================================================
+% RESPALDO
+% =====================================================================
+\appendix
+% =====================================================================
+% 12. PDP
+% =====================================================================
+\begin{frame}{¿Cómo afecta cada variable? Dependencia parcial (PDP)}
+  \centering
+  \includegraphics[width=\textwidth]{figuras/fig_pdp.png}
+
+  \vspace{6pt}
+  \raggedright\scriptsize
+  \textbf{Nivel educativo} ($-$6,8 pp): baja al terminar la secundaria y sobre todo con superior completo.
+  \textbf{Tamaño de empresa} ($-$7,6 pp): cae entre 5 y 41-100 personas.
+  \textbf{Tiempo buscando:} casi plano.
+  \textbf{Decil de ingreso} ($-$3,0 pp): baja del decil 5 al 8.\\[2pt]
+  {\color{gray}Eje vertical: riesgo predicho de no formalizarse; $-1$ = sin dato.}
+  \note{La importancia dice cuánto importa una variable; el PDP dice cómo afecta: fija la variable en cada valor y promedia la predicción. Antes de recodificar, los árboles leían los códigos de la EPH como números ordenados: sin instrucción, código 7, aparecía con el riesgo de un universitario, y no sabe, 99, como la empresa más grande. Lo corregimos y las métricas casi no cambiaron.}
+\end{frame}
+
+% =====================================================================
+% 13b. EDUCACIÓN × REGIÓN
+% =====================================================================
+\begin{frame}{Ejemplo: educación $\times$ región}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\textwidth]{figuras/fig_pdp_educ_region.png}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \small
+      PDP de dos variables: el riesgo según el nivel educativo, para cada región.
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item GBA tiene menos riesgo en todos los niveles.
+        \item Las regiones del interior son casi paralelas entre sí.
+        \item En GBA, terminar estudios \alert{baja más el riesgo}: la brecha se abre con secundaria y superior completos.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  {\scriptsize\color{gray}Nivel educativo en códigos EPH (0 = sin instrucción, 6 = superior completo).\par}
+  \note{Así se ve la interacción que marca el H2. En las regiones del interior las curvas se mueven en paralelo: la educación baja el riesgo más o menos lo mismo. En GBA la caída es más fuerte: con superior completo el riesgo baja a 0,79, contra 0,83 en el resto. Es una interacción moderada; el resto del modelo es mayormente aditivo.}
+\end{frame}
+
+% =====================================================================
 % 15. BOOTSTRAP
 % =====================================================================
 \begin{frame}{Incertidumbre: bootstrap por hogares}
@@ -494,7 +538,7 @@
       \small
       \textbf{RF $-$ logit básico}\\
       $+0{,}037$ [$-0{,}006$; $+0{,}081$]\\
-      \alert{El ML mejora, con incertidumbre amplia.}
+      \alert{El RF supera al logit simple, con un intervalo amplio.}
 
       \vspace{10pt}
       \textbf{RF $-$ logit combinado}\\
@@ -505,23 +549,6 @@
   \vspace{6pt}
   {\scriptsize\color{gray}500 remuestras de hogares del test; diferencias apareadas.\par}
   \note{Remuestreamos hogares, no personas, para respetar la correlación dentro del hogar. Las diferencias son apareadas: el mismo remuestreo para los dos modelos. No hacemos tests de hipótesis: los intervalos muestran cuánta incertidumbre hay con 176 casos de Y igual a 0 en test. La mejora del RF sobre el logit básico es casi toda positiva; la distancia entre el RF y el formulario es chica comparada con la incertidumbre.}
-\end{frame}
-
-% =====================================================================
-% 16. CONCLUSIONES
-% =====================================================================
-\begin{frame}{Conclusiones}
-  \begin{enumerate}\setlength{\itemsep}{8pt}
-    \item El ML \textbf{mejora} a un logit de sentido común (PR-AUC 0,271 vs. 0,236; azar 0,113), con incertidumbre amplia.
-    \item Lo que más predice es el \textbf{último empleo formal, la educación y la región}.
-    \item Lo que aprende son mayormente \textbf{efectos por separado} (80\%), con una interacción moderada entre educación y región.
-    \item Un \textbf{formulario de 12 preguntas} recupera más de la mitad de la ganancia del random forest con 133 variables.
-  \end{enumerate}
-  \vspace{10pt}
-  \begin{center}
-    \alert{Con 12 preguntas, de cada 100 personas priorizadas solo $\sim$3 se iban a formalizar igual (al azar: 11).}
-  \end{center}
-  \note{El machine learning sirvió para descubrir qué preguntar y para mostrar que las interacciones son minoritarias. La herramienta final es simple y aplicable con lo que la persona declara al inscribirse.}
 \end{frame}
 
 % =====================================================================
@@ -550,40 +577,9 @@
   \end{itemize}
   \vspace{4pt}
   {\scriptsize\color{gray}Panel desde 2016: 17.434 personas. ``Sin pandemia'': excluye $t$ o $t{+}4$ en 2020-2021. Intervalos: bootstrap por hogar.\par}
-  \note{Como robustez, armamos el panel desde 2016 y entrenamos con todo el período hasta 2023T2, evaluando en el mismo test. Con más casos el random forest sube un poco la PR-AUC; los logits, que tienen pocos parámetros, casi no cambian. El orden entre modelos se mantiene: el ML le gana al logit básico y el formulario queda entre los dos.}
+  \note{Como robustez, armamos el panel desde 2016 y entrenamos con todo el período hasta 2023T2, evaluando en el mismo test. Con más casos el random forest sube un poco la PR-AUC; los logits, que tienen pocos parámetros, casi no cambian. El orden entre modelos se mantiene: el random forest supera al logit básico y el formulario queda entre los dos.}
 \end{frame}
 
-% =====================================================================
-% 18. LIMITACIONES
-% =====================================================================
-\begin{frame}{Limitaciones y trabajo futuro}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \textbf{Limitaciones}
-      \small
-      \begin{itemize}\setlength{\itemsep}{4pt}
-        \item PR-AUC $\sim$0,27: 2,4 veces el azar, pero la EPH no mide redes, motivación ni la historia laboral completa.
-        \item Pocos eventos: 176 casos con $Y=0$ en test, de ahí los intervalos amplios.
-        \item Asociaciones, no causas.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \textbf{Trabajo futuro}
-      \small
-      \begin{itemize}\setlength{\itemsep}{4pt}
-        \item Entrenar con el panel desde 2016, que mejora al RF.
-        \item Actividad económica (EMAE) para calibrar en el tiempo.
-        \item Tabla de riesgo por quintiles para la oficina.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-  \note{El EMAE no lo incluimos porque es igual para todos en un mismo trimestre, así que no ayuda a ordenar, y train post pandemia tiene solo 6 trimestres. Con el panel desde 2016 tendría sentido.}
-\end{frame}
-
-% =====================================================================
-% RESPALDO
-% =====================================================================
-\appendix
 \begin{frame}{Respaldo: decisiones técnicas}
   \scriptsize
   \begin{tabularx}{\textwidth}{@{}P{3.4cm}L@{}}
