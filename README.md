@@ -30,13 +30,15 @@ El notebook identifica cada archivo por las columnas `ANO4` y `TRIMESTRE`, no po
 
 ## Requisitos
 
-Python 3.10 o superior y:
+Python 3.14 (versión con la que se obtuvieron los resultados). Desde la raíz del repo:
 
 ```
-pip install numpy pandas scikit-learn xgboost statsmodels patsy matplotlib jupyter
+python -m venv .venv
+source .venv/bin/activate        # en Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-Los resultados se obtuvieron con scikit-learn 1.9, xgboost 3.4, statsmodels 0.15 y pandas 3.1.
+`requirements.txt` fija las versiones exactas. Los notebooks se pueden abrir con VS Code o con Jupyter (`pip install jupyter`).
 
 ## Cómo reproducir
 

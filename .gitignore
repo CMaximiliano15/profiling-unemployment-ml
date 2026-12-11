@@ -14,3 +14,4 @@ codigo/*.csv.gz
 # Filminas (no van en el repo)
 presentacion/*.pdf
 presentacion/*.tex
+.venv/
