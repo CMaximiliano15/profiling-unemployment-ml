@@ -15,3 +15,4 @@ codigo/*.csv.gz
 presentacion/*.pdf
 presentacion/*.tex
 .venv/
+info_ad/

@@ -10,9 +10,6 @@ Con el panel anual de la EPH, se predice qué desocupados **no** tendrán empleo
 codigo/
   panel_anual_v2.ipynb   1. Arma el panel: desocupados en t → empleo formal en t+4
   modelos_v2.ipynb       2. Modelos, métricas, bootstrap e interpretación
-info_ad/
-  metodologia_panel_anual_v2.md   Decisiones del panel (Y, llaves, filtros, período)
-  revision_literatura.md          Antecedentes
 presentacion/
   Calcagno_Cardich_Silva_Profiling_Desempleo.pdf   Filminas de la presentación final
   figuras/               Figuras de la presentación (las regenera modelos_v2)
