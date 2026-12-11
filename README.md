@@ -13,7 +13,10 @@ codigo/
 info_ad/
   metodologia_panel_anual_v2.md   Decisiones del panel (Y, llaves, filtros, período)
   revision_literatura.md          Antecedentes
-presentacion/figuras/    Figuras de la presentación (las regenera modelos_v2)
+presentacion/
+  Calcagno_Cardich_Silva_Profiling_Desempleo.pdf   Filminas de la presentación final
+  figuras/               Figuras de la presentación (las regenera modelos_v2)
+requirements.txt         Dependencias con versiones fijas
 bases/                   Bases de la EPH (no incluidas, ver abajo)
 output/                  Panel y resultados (se generan al correr)
 ```
