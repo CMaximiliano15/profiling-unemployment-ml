@@ -25,7 +25,7 @@ Las carpetas `bases/` y `output/` no están subidas: la primera es para las base
 Los microdatos de la EPH no están en el repo. Se bajan de la página del INDEC:
 <https://www.indec.gob.ar/indec/web/Institucional-Indec-BasesDeDatos>
 
-Hay que bajar las bases individuales y de hogar de cada trimestre, en formato `.txt`, desde 2022T1 hasta 2026T2, y descomprimirlas dentro de una carpeta `bases/` en la raíz del repo. No importa si quedan en subcarpetas: el notebook las busca solo. Tampoco importa cómo se llamen, siempre que el nombre tenga `individual` o `hogar` (como los originales, `usu_individual_T125.txt`), porque el año y el trimestre se leen de adentro del archivo.
+Hay que bajar las bases individuales y de hogar de cada trimestre, en formato `.txt`, desde 2022T1 hasta 2026T2, y descomprimirlas dentro de una carpeta `bases/` en la raíz del repo. No importa si quedan en subcarpetas: el notebook las busca solo. Tampoco importa cómo se llamen, siempre que el nombre tenga `individual` o `hogar` (como los originales, `usu_individual_T125.txt`), porque el año y el trimestre se leen de adentro del archivo. Si en `bases/` hay trimestres posteriores a 2026T2, el notebook los ignora (parámetro `ULTIMO_T1`), así el panel es el mismo de las filminas.
 
 ## Instalación
 
@@ -43,6 +43,14 @@ Los notebooks se pueden abrir con VS Code o con Jupyter (`pip install jupyter`).
 
 Primero `codigo/panel_anual_v2.ipynb` y después `codigo/modelos_v2.ipynb`, cada uno de principio a fin.
 
+Desde la terminal, con Jupyter instalado, es lo mismo:
+
+```
+cd codigo
+jupyter nbconvert --to notebook --execute --inplace panel_anual_v2.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 modelos_v2.ipynb
+```
+
 El primero lee las bases y guarda el panel en `output/panel_anual_v2.csv.gz`, junto con un reporte de cuántas personas se pierden en cada paso. Si se quiere el panel desde 2016, alcanza con cambiar `ANIO_DESDE = 2016` en la celda de parámetros (y bajar las bases desde 2016).
 
 El segundo lee ese panel y hace todo lo demás:
@@ -52,7 +60,7 @@ El segundo lee ese panel y hace todo lo demás:
 - evalúa en test, con intervalos por bootstrap de hogares (500 réplicas);
 - calcula la importancia por permutación, el H² de Friedman y los PDP.
 
-Las tablas quedan en `output/resultados_modelos_v2/` y las figuras en `presentacion/figuras/`. Las semillas están fijas, así que tendría que dar lo mismo que en las filminas. Tarda unos cuantos minutos, sobre todo por el bootstrap y el H².
+Las tablas quedan en `output/resultados_modelos_v2/` y las figuras en `presentacion/figuras/`. Las semillas están fijas, así que tendría que dar lo mismo que en las filminas. En una computadora de 2 núcleos, `modelos_v2` tarda unos 4 minutos, sobre todo por el bootstrap y el H².
 
 ## Cómo medimos
 
