@@ -12,6 +12,7 @@ Comparamos un logit simple, random forest y XGBoost contra lo que se suele hacer
 codigo/
   panel_anual_v2.ipynb   arma el panel (desocupados en t, empleo formal en t+4)
   modelos_v2.ipynb       modelos, métricas, bootstrap e interpretación
+  descargar_bases_eph.R  baja las bases de la EPH a bases/ (opcional, en R)
 presentacion/
   Calcagno_Cardich_Silva_Profiling_Desempleo.pdf   filminas de la presentación final
   figuras/               figuras de las filminas (las genera modelos_v2)
@@ -27,9 +28,11 @@ Los microdatos de la EPH no están en el repo. Se bajan de la página del INDEC:
 
 Hay que bajar las bases individuales y de hogar de cada trimestre, en formato `.txt`, desde 2022T1 hasta 2026T2, y descomprimirlas dentro de una carpeta `bases/` en la raíz del repo. No importa si quedan en subcarpetas: el notebook las busca solo. Tampoco importa cómo se llamen, siempre que el nombre tenga `individual` o `hogar` (como los originales, `usu_individual_T125.txt`), porque el año y el trimestre se leen de adentro del archivo. Si en `bases/` hay trimestres posteriores a 2026T2, el notebook los ignora (parámetro `ULTIMO_T1`), así el panel es el mismo de las filminas.
 
+También se pueden bajar con R. Desde la raíz del repo, `Rscript codigo/descargar_bases_eph.R` (o abrirlo en RStudio y hacer *Source*). Usa los paquetes `eph` y `data.table` (los instala si faltan), baja las bases individuales y de hogar de 2022T1 a 2026T2 a `bases/`, con los nombres del INDEC, y deja un registro en `bases/registro_descarga_eph.csv`. Lo corrimos con R 4.6.2, `eph` 1.0.2 y `data.table` 1.18.6.1. El paquete `eph` puede tomar las bases de una copia en su propio repositorio en lugar del sitio del INDEC, así que después de correr el panel hay que controlar que el reporte diga 5.461 personas.
+
 ## Instalación
 
-Usamos Python 3.14. Desde la raíz del repo:
+Usamos Python 3.14. También lo corrimos con Python 3.15 en Windows y todas las cifras de las filminas dan igual. Desde la raíz del repo:
 
 ```
 python -m venv .venv
